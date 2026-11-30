@@ -1,0 +1,7 @@
+case_id,job_name,d_in,d_out,r_max,t_film,dh,e_film,nu_film,e_subs,nu_subs,sim_mode,active_groove_step,loaded_layer,load_pressure,output_format
+Din2-Dout4,data,2.0,4.0,40.0,0.25,0.05,550000.0,0.25,165000.0,0.22,mode_a_equibiaxial,1,1,1.0,split
+Din3-Dout5,data2,3.0,5.0,40.0,0.25,0.05,550000.0,0.25,165000.0,0.22,mode_a_equibiaxial,1,1,1.0,split
+Din4-Dout6,Job-7,4.0,6.0,40.0,0.25,0.05,550000.0,0.25,165000.0,0.22,mode_a_equibiaxial,1,1,1.0,split
+Din5-Dout7,data3,5.0,7.0,40.0,0.25,0.05,550000.0,0.25,165000.0,0.22,mode_a_equibiaxial,1,1,1.0,split
+Din1-Dout3-Extrap,data_din1,1.0,3.0,40.0,0.25,0.05,550000.0,0.2,165000.0,0.22,mode_a_equibiaxial,1,1,1.0,split
+Din2.5-Dout4.5-Extrap,data_din25,2.5,4.5,40.0,0.5,0.05,550000.0,0.2,165000.0,0.22,mode_a_equibiaxial,1,1,1.0,split

@@ -1,0 +1,9 @@
+# Ignore Abaqus input/data files
+*.inut
+*.inp
+
+# Generated output / OS / cache
+output_generated/
+__pycache__/
+*.pyc
+.DS_Store
