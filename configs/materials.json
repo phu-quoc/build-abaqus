@@ -1,0 +1,116 @@
+{
+  "materials": [
+    {
+      "name": "Ag",
+      "E_GPa": 83.0,
+      "nu": 0.37,
+      "model": "isotropic",
+      "source": "typical bulk value"
+    },
+    {
+      "name": "Al",
+      "E_GPa": 70.0,
+      "nu": 0.35,
+      "model": "isotropic",
+      "source": "typical bulk value"
+    },
+    {
+      "name": "Al2O3",
+      "E_GPa": 370.0,
+      "nu": 0.22,
+      "model": "isotropic",
+      "source": "typical bulk value"
+    },
+    {
+      "name": "Au",
+      "E_GPa": 79.0,
+      "nu": 0.44,
+      "model": "isotropic",
+      "source": "typical bulk value"
+    },
+    {
+      "name": "Cr",
+      "E_GPa": 279.0,
+      "nu": 0.21,
+      "model": "isotropic",
+      "source": "typical bulk value"
+    },
+    {
+      "name": "Cu",
+      "E_GPa": 120.0,
+      "nu": 0.34,
+      "model": "isotropic",
+      "source": "typical bulk value"
+    },
+    {
+      "name": "Mo",
+      "E_GPa": 329.0,
+      "nu": 0.31,
+      "model": "isotropic",
+      "source": "typical bulk value"
+    },
+    {
+      "name": "Ni",
+      "E_GPa": 200.0,
+      "nu": 0.31,
+      "model": "isotropic",
+      "source": "typical bulk value"
+    },
+    {
+      "name": "Pt",
+      "E_GPa": 168.0,
+      "nu": 0.38,
+      "model": "isotropic",
+      "source": "typical bulk value"
+    },
+    {
+      "name": "Si",
+      "E_GPa": 165.0,
+      "nu": 0.22,
+      "model": "isotropic",
+      "source": "project config (abaqus_ring_core_fea_configuration.md)"
+    },
+    {
+      "name": "Si3N4",
+      "E_GPa": 250.0,
+      "nu": 0.23,
+      "model": "isotropic",
+      "source": "typical LPCVD film value"
+    },
+    {
+      "name": "SiO2",
+      "E_GPa": 72.0,
+      "nu": 0.17,
+      "model": "isotropic",
+      "source": "typical fused silica"
+    },
+    {
+      "name": "Ta",
+      "E_GPa": 186.0,
+      "nu": 0.34,
+      "model": "isotropic",
+      "source": "typical bulk value"
+    },
+    {
+      "name": "Ti",
+      "E_GPa": 116.0,
+      "nu": 0.32,
+      "model": "isotropic",
+      "source": "typical bulk value"
+    },
+    {
+      "name": "TiN",
+      "E_GPa": 550.0,
+      "nu": 0.2,
+      "model": "isotropic",
+      "source": "project config (abaqus_ring_core_fea_configuration.md)"
+    },
+    {
+      "name": "W",
+      "E_GPa": 411.0,
+      "nu": 0.28,
+      "model": "isotropic",
+      "source": "typical bulk value"
+    }
+  ]
+}

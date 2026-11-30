@@ -6,6 +6,7 @@ import math
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
+from .footer import extend_footer
 from .models import RingCoreConfig
 
 DATA_PATH = Path(__file__).resolve().parent / "data" / "ref_topology.json.gz"
@@ -146,5 +147,5 @@ def generate_mesh(config: RingCoreConfig) -> MeshData:
         z_strs=z_strs,
         c0_elems=tpl["c0_elems"],
         c100_elems=tpl["c100_elems"],
-        footer_lines=tpl["footer_lines"],
+        footer_lines=extend_footer(tpl["footer_lines"], config),
     )

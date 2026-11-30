@@ -11,3 +11,6 @@ __pycache__/
 *.pyc
 .venv/
 *.egg-info/
+
+# Third-party legacy scripts (reference only)
+OneDrive_1_11-30-2026/

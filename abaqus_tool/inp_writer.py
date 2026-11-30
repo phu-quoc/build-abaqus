@@ -2,6 +2,7 @@ from pathlib import Path
 from typing import List, Optional
 
 from .mesher import MeshData
+from .materials import load_library
 from .models import RingCoreConfig
 
 
@@ -135,20 +136,34 @@ def write_inut(mesh: MeshData, output_path: Path, line_ending: str = "\r\n") -> 
     output_path.write_bytes(content.encode("utf-8"))
 
 
-def generate_inp_lines(
-    config: RingCoreConfig,
-    mesh: Optional[MeshData] = None,
-) -> List[str]:
-    mats = config.section_materials()
-    lines: List[str] = ["*Heading"]
+def resolve_layer_materials(config: RingCoreConfig, library=None):
+    """Return (layer_names top->bottom, substrate_name, {name: (E_MPa, nu)}) for per-layer mode."""
+    n = config.n_film_layers
+    if config.layer_materials:
+        layers = list(config.layer_materials)
+        lib = library if library is not None else load_library()
+        defs = {}
+        for name in set(layers) | {config.substrate_material}:
+            if name in config.material_overrides:
+                e, nu = config.material_overrides[name]
+            elif name in lib:
+                e, nu = lib[name].e_mpa, lib[name].nu
+            else:
+                raise KeyError(f"Material {name!r} not found in library or overrides.")
+            defs[name] = (e, nu)
+        return layers, config.substrate_material, defs
+    # default: film = TiN (e_film, nu_film) on Si (e_subs, nu_subs), as in the legacy model
+    return (
+        ["TiN"] * n,
+        "Si",
+        {"TiN": (config.e_film, config.nu_film), "Si": (config.e_subs, config.nu_subs)},
+    )
 
-    if config.output_format == "merged" and mesh is not None:
-        lines.extend(generate_inut_lines(mesh))
-    else:
-        lines.append(f"*include, input={config.include_filename}")
 
-    lines.extend(
-        [
+def _section_lines(config: RingCoreConfig, layers, substrate) -> List[str]:
+    if layers is None:
+        mats = config.section_materials()
+        return [
             "** Section: Section-2",
             f"*Solid Section, elset=elset_sub, material={mats['elset_sub']}",
             ",",
@@ -161,6 +176,33 @@ def generate_inp_lines(
             "** Section: Section-1",
             f"*Solid Section, elset=elset_025, material={mats['elset_025']}",
             ",",
+        ]
+    out = ["** Section: Substrate", f"*Solid Section, elset=elset_substrate, material=mtl_{substrate}", ","]
+    for k, name in enumerate(layers, start=1):
+        out += [f"** Section: Layer-{k:02d}", f"*Solid Section, elset=elset_layer{k:02d}, material=mtl_{name}", ","]
+    return out
+
+
+def generate_inp_lines(
+    config: RingCoreConfig,
+    mesh: Optional[MeshData] = None,
+    library=None,
+) -> List[str]:
+    mats = config.section_materials()
+    if config.per_layer_mode:
+        layers, substrate, mat_defs = resolve_layer_materials(config, library)
+    else:
+        layers, substrate, mat_defs = None, None, None
+    lines: List[str] = ["*Heading"]
+
+    if config.output_format == "merged" and mesh is not None:
+        lines.extend(generate_inut_lines(mesh))
+    else:
+        lines.append(f"*include, input={config.include_filename}")
+
+    lines.extend(_section_lines(config, layers, substrate))
+    lines.extend(
+        [
             "*End Part",
             "**  ",
             "**",
@@ -175,14 +217,25 @@ def generate_inp_lines(
             "** ",
             "** MATERIALS",
             "** ",
-            "*Material, name=mtl_Si",
-            "*Elastic",
-            f"{_fmt_abaqus_num(config.e_subs)}, {_fmt_abaqus_num(config.nu_subs)}",
-            "*Material, name=mtl_TiN",
-            "*Elastic",
-            f"{_fmt_abaqus_num(config.e_film)}, {_fmt_abaqus_num(config.nu_film)}",
         ]
     )
+    if mat_defs is None:
+        lines.extend(
+            [
+                "*Material, name=mtl_Si",
+                "*Elastic",
+                f"{_fmt_abaqus_num(config.e_subs)}, {_fmt_abaqus_num(config.nu_subs)}",
+                "*Material, name=mtl_TiN",
+                "*Elastic",
+                f"{_fmt_abaqus_num(config.e_film)}, {_fmt_abaqus_num(config.nu_film)}",
+            ]
+        )
+    else:
+        for name in sorted(mat_defs, key=str.lower):
+            e, nu = mat_defs[name]
+            lines.extend(
+                [f"*Material, name=mtl_{name}", "*Elastic", f"{_fmt_abaqus_num(e)}, {_fmt_abaqus_num(nu)}"]
+            )
 
     if config.sim_mode == "mode_b_residual":
         # Initial stress on active thin-film sets
@@ -324,8 +377,9 @@ def write_inp(
     output_path: Path,
     mesh: Optional[MeshData] = None,
     line_ending: str = "\r\n",
+    library=None,
 ) -> None:
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    lines = generate_inp_lines(config, mesh=mesh)
+    lines = generate_inp_lines(config, mesh=mesh, library=library)
     content = line_ending.join(lines) + line_ending
     output_path.write_bytes(content.encode("utf-8"))

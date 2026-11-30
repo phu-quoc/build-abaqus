@@ -2,6 +2,10 @@ from dataclasses import asdict, dataclass, field
 from typing import Any, Dict, List, Tuple
 
 
+LEGACY_MAX_LAYERS = 15  # layers with predefined sets in the reference mesh
+MESH_MAX_LAYERS = 100  # mesh extrudes 100 layers of dh above z=0
+
+
 @dataclass
 class ValidationReport:
     is_valid: bool
@@ -44,6 +48,10 @@ class RingCoreConfig:
     output_format: str = "split"  # "split", "merged", "both"
     bot_bc: str = "ZSYMM"
     side_bc: str = "PINNED"
+    # Multi-layer (v2). Empty layer_materials => legacy behaviour when n_film_layers <= 15.
+    layer_materials: List[str] = field(default_factory=list)  # top layer first
+    substrate_material: str = "Si"
+    material_overrides: Dict[str, List[float]] = field(default_factory=dict)  # name -> [E_MPa, nu]
 
     @property
     def r_in(self) -> float:
@@ -57,6 +65,14 @@ class RingCoreConfig:
     def n_film_layers(self) -> int:
         return max(1, int(round(self.t_film / self.dh)))
 
+    @property
+    def per_layer_mode(self) -> bool:
+        return bool(self.layer_materials) or self.n_film_layers > LEGACY_MAX_LAYERS
+
+    @property
+    def max_layer_index(self) -> int:
+        return max(LEGACY_MAX_LAYERS, self.n_film_layers)
+
     def validate(self) -> Tuple[List[str], List[str]]:
         errors: List[str] = []
         warnings: List[str] = []
@@ -69,12 +85,22 @@ class RingCoreConfig:
             errors.append(
                 f"r_max ({self.r_max}) must be at least 1.5 * r_out ({self.r_out * 1.5})."
             )
-        if self.t_film <= 0 or self.t_film > 0.75 + 1e-9:
-            errors.append("t_film must be in (0, 0.75] um for standard 15-layer partitioning.")
+        if self.t_film <= 0:
+            errors.append("t_film must be positive.")
+        elif self.n_film_layers > MESH_MAX_LAYERS:
+            errors.append(f"Too many film layers ({self.n_film_layers}); mesh supports up to {MESH_MAX_LAYERS}.")
+        elif not (0.1 - 1e-9 <= self.t_film <= 1.0 + 1e-9):
+            warnings.append("t_film outside the specified 0.1-1.0 um (100-1000 nm) range.")
+        if self.d_in > 0 and not (2.0 - 1e-9 <= self.d_in <= 5.0 + 1e-9):
+            warnings.append("d_in outside the specified 2-5 um range.")
+        if self.layer_materials and len(self.layer_materials) != self.n_film_layers:
+            errors.append(
+                f"layer_materials has {len(self.layer_materials)} entries but n_film_layers = {self.n_film_layers}."
+            )
         if self.dh <= 0:
             errors.append("dh must be positive.")
-        if not (1 <= self.active_groove_step <= 15):
-            errors.append("active_groove_step must be between 1 and 15.")
+        if not (1 <= self.active_groove_step <= self.max_layer_index):
+            errors.append(f"active_groove_step must be between 1 and {self.max_layer_index}.")
         if not (1 <= self.loaded_layer <= self.active_groove_step):
             errors.append(
                 f"loaded_layer ({self.loaded_layer}) cannot exceed active_groove_step ({self.active_groove_step})."
@@ -131,7 +157,15 @@ class RingCoreConfig:
         int_fields = {"active_groove_step", "loaded_layer"}
         for k, v in data.items():
             if k in valid_fields and v is not None and v != "":
-                if k in float_fields:
+                if k == "layer_materials":
+                    filtered[k] = (
+                        [x.strip() for x in str(v).split(";") if x.strip()]
+                        if isinstance(v, str)
+                        else [str(x) for x in v]
+                    )
+                elif k == "material_overrides":
+                    filtered[k] = {n: [float(a) for a in vals] for n, vals in dict(v).items()}
+                elif k in float_fields:
                     filtered[k] = float(v)
                 elif k in int_fields:
                     filtered[k] = int(float(v))
