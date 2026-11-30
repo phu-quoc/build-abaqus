@@ -1,9 +1,13 @@
-# Ignore Abaqus input/data files
+# Abaqus heavy inputs / generated output
 *.inut
 *.inp
+output/
+data/samples/*
+!data/samples/README.md
 
-# Generated output / OS / cache
-output_generated/
+# OS / Python
+.DS_Store
 __pycache__/
 *.pyc
-.DS_Store
+.venv/
+*.egg-info/

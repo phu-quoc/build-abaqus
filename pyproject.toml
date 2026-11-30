@@ -1,0 +1,11 @@
+[project]
+name = "abaqus-tool"
+version = "0.1.0"
+description = "Pure-Python parametric Abaqus Ring-Core .inp/.inut generator"
+requires-python = ">=3.9"
+
+[tool.setuptools]
+packages = ["abaqus_tool"]
+
+[tool.setuptools.package-data]
+abaqus_tool = ["data/*.gz", "static/*"]

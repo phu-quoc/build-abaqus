@@ -15,9 +15,9 @@ from .vision_extractor import extract_params_from_image
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 STATIC_DIR = Path(__file__).resolve().parent / "static"
-OUTPUT_DIR = ROOT_DIR / "output_generated"
-REF_INUT = ROOT_DIR / "data_test.inut"
-REF_INP = ROOT_DIR / "ring01_test.inp"
+OUTPUT_DIR = ROOT_DIR / "output"
+REF_INUT = ROOT_DIR / "data" / "samples" / "data_test.inut"
+REF_INP = ROOT_DIR / "data" / "samples" / "ring01_test.inp"
 
 
 def handle_api_request(

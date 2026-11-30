@@ -7,6 +7,8 @@ import argparse
 from pathlib import Path
 import sys
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
 from abaqus_tool.batch import run_batch_csv, write_default_cs8_csv
 from abaqus_tool.inp_writer import write_inp, write_inut
 from abaqus_tool.mesher import generate_mesh
@@ -22,8 +24,8 @@ def main() -> int:
     parser.add_argument("--web", action="store_true", help="Launch Web GUI (with AI Vision Image-to-Parameters)")
     parser.add_argument("--host", default="127.0.0.1", help="Web server host (default: 127.0.0.1)")
     parser.add_argument("--port", type=int, default=8000, help="Web server port (default: 8000)")
-    parser.add_argument("--batch", type=str, help="Path to batch CSV file (e.g. cs8_batch_inputs.csv)")
-    parser.add_argument("--out-dir", type=str, default="output_generated", help="Output directory for generated files")
+    parser.add_argument("--batch", type=str, help="Path to batch CSV file (e.g. configs/cs8_batch_inputs.csv)")
+    parser.add_argument("--out-dir", type=str, default="output", help="Output directory for generated files")
     parser.add_argument("--verify-test", action="store_true", help="Generate and verify 100%% exact match against data_test.inut and ring01_test.inp")
 
     # Single config CLI parameters
@@ -61,12 +63,12 @@ def main() -> int:
         write_inut(mesh, out_inut)
         write_inp(cfg, out_inp)
 
-        root = Path(__file__).resolve().parent
+        root = Path(__file__).resolve().parent.parent
         cmp_res = compare_with_reference_files(
             gen_inut=out_inut,
-            ref_inut=root / "data_test.inut",
+            ref_inut=root / "data" / "samples" / "data_test.inut",
             gen_inp=out_inp,
-            ref_inp=root / "ring01_test.inp",
+            ref_inp=root / "data" / "samples" / "ring01_test.inp",
         )
         print(f"[Verification] Nodes={report.node_count}, Elements={report.element_count}, MinJacobian={report.min_jacobian:.6e}")
         print(f"[Verification] data.inut exact match ({cmp_res['inut_line_count']} lines): {cmp_res['inut_exact_match']}")

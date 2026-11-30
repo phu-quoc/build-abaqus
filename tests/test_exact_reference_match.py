@@ -9,8 +9,8 @@ from abaqus_tool.validator import compare_with_reference_files
 
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
-REF_INUT = ROOT_DIR / "data_test.inut"
-REF_INP = ROOT_DIR / "ring01_test.inp"
+REF_INUT = ROOT_DIR / "data" / "samples" / "data_test.inut"
+REF_INP = ROOT_DIR / "data" / "samples" / "ring01_test.inp"
 
 
 class TestExactReferenceMatch(unittest.TestCase):
