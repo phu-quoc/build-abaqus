@@ -1,6 +1,6 @@
 # Đồ thị phụ thuộc các module trong `abaqus_tool/`
 
-Chỉ tính 12 file `.py` nằm trực tiếp trong `abaqus_tool/` (bỏ qua thư mục con như `postprocess/`). Sơ đồ xếp **từ trên xuống theo tầng import**: file ở tầng trên gọi file ở tầng dưới; tầng đáy không phụ thuộc file nào khác.
+Chỉ tính 13 file `.py` nằm trực tiếp trong `abaqus_tool/` (bỏ qua thư mục con như `postprocess/`). Sơ đồ xếp **từ trên xuống theo tầng import**: file ở tầng trên gọi file ở tầng dưới; tầng đáy không phụ thuộc file nào khác.
 
 ```mermaid
 flowchart TD
@@ -35,11 +35,13 @@ flowchart TD
         materials["materials.py"]
         runner["runner.py"]
         vision["vision_extractor.py"]
+        preview["preview.py"]
     end
 
     web_server --> batch_v2
     web_server --> materials
     web_server --> vision
+    web_server --> preview
 
     batch_v2 --> series
     batch_v2 --> runner
@@ -69,7 +71,7 @@ flowchart TD
 
 | Tầng | File | Gọi tới | Vai trò |
 |---|---|---|---|
-| 1 | `web_server.py` | `batch_v2`, `materials`, `vision_extractor` | Web server & API cho giao diện Web |
+| 1 | `web_server.py` | `batch_v2`, `materials`, `vision_extractor`, `preview` | Web server & API cho giao diện Web |
 | 1 | `__init__.py` | `models` | Khai báo package |
 | 2 | `batch_v2.py` | `series`, `runner`, `materials`, `models` | Sinh 1 case hoặc lô nhiều case v2 + log + script chạy |
 | 3 | `series.py` | `inp_writer`, `validator`, `mesher`, `models` | Sinh chuỗi file `.inp` (`integral` / `incremental`) cho 1 case |
@@ -81,3 +83,4 @@ flowchart TD
 | 7 | `materials.py` | *(không)* | Thư viện vật liệu (`E`, `ν`), sắp xếp A→Z |
 | 7 | `runner.py` | *(không)* | Tạo `run_inp.bat`/`.sh` và gọi lệnh `abaqus` |
 | 7 | `vision_extractor.py` | *(không)* | Gọi AI Vision API đọc thông số từ ảnh |
+| 7 | `preview.py` | *(không)* | Đọc `.inut` + `.inp` trả dữ liệu vẽ hình xem trước trên Web |
