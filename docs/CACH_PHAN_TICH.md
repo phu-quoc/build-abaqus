@@ -15,6 +15,7 @@ Tài liệu này giải thích **từng chi tiết kỹ thuật** (cách tạo l
 | Câu trả lời: *"Tập trung CoeA, bỏ CoeB"* | Chỉ tạo các file mô phỏng Mode A, giữ code gọn | `abaqus_tool/series.py` |
 | Thực tế: Mac không có Abaqus | Thêm chế độ chạy thử `--dry-run` để sinh file & kiểm tra lệnh trước khi mang sang Windows | `abaqus_tool/runner.py` |
 | Code đọc kết quả `.dat` cũ + xác nhận của bạn | Giữ cách cắt theo số dòng cứng trước, ghi chú lại để cải thiện sau | `abaqus_tool/postprocess/`, `docs/IMPROVEMENTS.md` |
+| Yêu cầu xem trước hình mô phỏng sau khi Generate | Đọc ngược trực tiếp tọa độ trong `.inut` + vật liệu/rãnh/tải trong `.inp` → vẽ 2 hình SVG (mặt cắt R–Z & mặt bằng 1/4 X–Y) | `abaqus_tool/preview.py`, `abaqus_tool/static/index.html` |
 
 ---
 
@@ -108,3 +109,18 @@ Mỗi file `.inp` chỉ dùng chung **1 file lưới `.inut`** duy nhất, chỉ
 
 - **Chạy Abaqus:** Vì máy Mac không cài được Abaqus, mình tách riêng phần chạy lệnh `abaqus job=<tên> int` và thêm cờ `--dry-run`. Bạn có thể tạo toàn bộ file trên Mac, kiểm tra lệnh trước, rồi copy sang máy Windows có Abaqus để chạy.
 - **Đọc file `.dat`:** Dựa theo cách cắt theo số dòng cố định trong code cũ (đúng như bạn đồng ý dùng chung ở phiên bản này), và đã ghi rõ vào `docs/IMPROVEMENTS.md` để sau này đổi sang đọc theo từ khóa cho bền hơn.
+
+---
+
+## 6. Xem trước hình mô phỏng từ `.inut` và `.inp` — `preview.py`
+
+### Dựa vào đâu?
+File `.inut` và `.inp` vừa sinh đã chứa đầy đủ thông tin hình học và kịch bản tải — không cần chạy Abaqus vẫn dựng lại được hình mô phỏng:
+- **Từ `.inut`:** đếm số nút/phần tử, lấy cao độ `z` và tính bán kính `r_in`, `r_out`, `r_max` trực tiếp từ tọa độ các nút thuộc `ELSET_RING01`.
+- **Từ `.inp`:** đọc `*Solid Section` & `*Material` (vật liệu từng lớp), `*Model Change, remove` (các lớp rãnh bị đào), và `*Dsload` (lớp đang đặt tải áp suất).
+
+### Cách hiển thị trên Web:
+Trình duyệt gọi `GET /api/v2/preview` và vẽ 2 hình SVG ngay trong Tab 1:
+- **Mặt cắt đứng (R–Z):** tô màu từng lớp theo vật liệu, khoét nét đứt đúng các lớp rãnh đã bóc, vẽ mũi tên áp suất tại đúng lớp đặt tải.
+- **Mặt bằng 1/4 đối xứng (X–Y):** hiển thị lõi, vành rãnh và vỏ ngoài kèm hai trục đối xứng `XSYMM`, `YSYMM`.
+- Có ô chọn từng file `.inp` trong series để xem rãnh đào sâu dần và tải di chuyển giữa các lớp.

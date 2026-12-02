@@ -33,7 +33,8 @@ flowchart TD
     D -- Yes --> F["Mesh once → data_‹case›.inut"]
     F --> G["Loop steps → ringNN_Ajj.inp (or ringNN.inp)"]
     G --> H["run_inp.bat / .sh + generation_log.txt"]
-    H --> I[Show file list, preview, ZIP]
+    H --> P["GET /api/v2/preview<br/>đọc .inut + .inp → vẽ SVG (mặt cắt R-Z & 1/4 X-Y)"]
+    P --> I[Show visual preview, file list, .inp text, ZIP]
 ```
 
 ## Tab 2 – Read from Image
@@ -86,4 +87,5 @@ flowchart TD
 | `POST /api/v2/generate` | one case |
 | `POST /api/v2/batch` | many cases |
 | `POST /api/v2/vision-extract` | image → cases |
+| `GET /api/v2/preview?subdir=v2_single&inp=<file>` | parse `.inut` + `.inp` → JSON for SVG visual preview |
 | `GET /api/v2/download-zip?subdir=v2_single\|v2_batch` | ZIP |

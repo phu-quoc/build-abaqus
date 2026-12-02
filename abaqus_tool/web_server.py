@@ -26,6 +26,7 @@ from .batch_v2 import (
     run_multilayer_batch,
 )
 from .materials import Material, add_material, load_library, save_library
+from .preview import parse_preview_data
 from .vision_extractor import extract_params_from_image
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -138,6 +139,29 @@ class AbaqusToolRequestHandler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(zip_bytes)))
             self.end_headers()
             self.wfile.write(zip_bytes)
+            return
+
+        if path == "/api/v2/preview":
+            qs = parse_qs(parsed.query)
+            subdir = Path(qs.get("subdir", [SINGLE_DIRNAME])[0]).name
+            inp_name = Path(qs.get("inp", [""])[0]).name
+            if subdir not in ALLOWED_ZIP_DIRS:
+                self._send_json(400, {"error": f"subdir must be one of {ALLOWED_ZIP_DIRS}"})
+                return
+            target_dir = OUTPUT_DIR / subdir
+            inp_path = target_dir / inp_name if inp_name else None
+            if not inp_name or not inp_path or not inp_path.is_file():
+                self._send_json(404, {"error": f"INP file not found: {inp_name}"})
+                return
+            inuts = sorted(target_dir.glob("*.inut"))
+            if not inuts:
+                self._send_json(404, {"error": "No .inut mesh file found in output folder."})
+                return
+            try:
+                data = parse_preview_data(inuts[0], inp_path)
+                self._send_json(200, data)
+            except Exception as exc:
+                self._send_json(400, {"error": str(exc)})
             return
 
         status, res = handle_api_request("GET", path, {})
