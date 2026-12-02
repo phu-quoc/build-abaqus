@@ -5,6 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Abaqus Multi-layer Ring-Core Generator</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
   <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-10">
@@ -124,13 +132,40 @@
           <div id="g_visual_box" class="hidden space-y-3 border border-slate-800 rounded-lg p-3 bg-slate-950/70">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <span class="text-xs font-semibold text-cyan-300">Model Preview (parsed from .inut &amp; .inp)</span>
-              <div class="flex items-center gap-2">
-                <label class="text-[11px] text-slate-400">Step (.inp):</label>
+              <div class="flex flex-wrap items-center gap-2">
+                <div class="inline-flex rounded border border-slate-700 overflow-hidden text-[11px]">
+                  <button id="btn_mode_3d" onclick="setPreviewMode('3d')" class="px-2.5 py-1 bg-cyan-600 text-white font-medium">3D (Three.js)</button>
+                  <button id="btn_mode_2d" onclick="setPreviewMode('2d')" class="px-2.5 py-1 bg-slate-900 text-slate-300 hover:bg-slate-800">2D (SVG)</button>
+                </div>
+                <label class="text-[11px] text-slate-400">Step:</label>
                 <select id="g_preview_inp" onchange="loadModelPreview()" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-xs font-mono text-cyan-200"></select>
               </div>
             </div>
             <div id="g_visual_meta" class="flex flex-wrap gap-2 text-[11px] text-slate-300"></div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+
+            <!-- 3D Three.js Viewport -->
+            <div id="view_3d_wrap" class="space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300 bg-slate-900/80 border border-slate-800 rounded px-2.5 py-1.5">
+                <div class="flex items-center gap-2">
+                  <label for="z_scale_slider" class="text-slate-400">Z-Scale:</label>
+                  <input id="z_scale_slider" type="range" min="1" max="12" step="0.5" value="4" oninput="on3DControlChange()" class="w-24 accent-cyan-500" />
+                  <span id="z_scale_val" class="font-mono text-cyan-300">4.0&times;</span>
+                </div>
+                <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                  <input id="chk_wireframe" type="checkbox" onchange="on3DControlChange()" class="accent-cyan-500" />
+                  <span>Wireframe</span>
+                </label>
+                <button onclick="reset3DCamera()" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200">Reset Camera</button>
+              </div>
+              <div id="three_viewport" class="w-full h-72 bg-slate-950 border border-slate-800 rounded relative overflow-hidden">
+                <div class="absolute bottom-1.5 left-2 text-[10px] text-slate-500 pointer-events-none select-none z-10">
+                  Drag: rotate &bull; Scroll: zoom &bull; Right-drag: pan
+                </div>
+              </div>
+            </div>
+
+            <!-- 2D SVG Schematic -->
+            <div id="view_2d_wrap" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div class="bg-slate-950 border border-slate-800 rounded p-2">
                 <div class="text-[11px] text-slate-400 mb-1">Cross-section (R&ndash;Z): layers, groove &amp; load</div>
                 <svg id="svg_cross_section" viewBox="0 0 320 220" class="w-full h-48"></svg>
@@ -414,6 +449,33 @@
     }
 
     const MAT_COLORS = ["#06b6d4", "#f59e0b", "#10b981", "#a855f7", "#ec4899", "#3b82f6", "#ef4444", "#84cc16"];
+    let LAST_PREVIEW_DATA = null;
+    let LAST_COLOR_MAP = {};
+    let PREVIEW_MODE = "3d";
+
+    function setPreviewMode(mode) {
+      PREVIEW_MODE = mode;
+      $("view_3d_wrap").classList.toggle("hidden", mode !== "3d");
+      $("view_2d_wrap").classList.toggle("hidden", mode !== "2d");
+      $("btn_mode_3d").className = "px-2.5 py-1 font-medium " + (mode === "3d" ? "bg-cyan-600 text-white" : "bg-slate-900 text-slate-300 hover:bg-slate-800");
+      $("btn_mode_2d").className = "px-2.5 py-1 font-medium " + (mode === "2d" ? "bg-cyan-600 text-white" : "bg-slate-900 text-slate-300 hover:bg-slate-800");
+      if (mode === "3d" && LAST_PREVIEW_DATA && window.renderThreePreview) {
+        on3DControlChange();
+      }
+    }
+
+    function on3DControlChange() {
+      const zScale = parseFloat($("z_scale_slider").value || "4");
+      const wireframe = $("chk_wireframe").checked;
+      $("z_scale_val").textContent = zScale.toFixed(1) + "×";
+      if (LAST_PREVIEW_DATA && window.renderThreePreview) {
+        window.renderThreePreview(LAST_PREVIEW_DATA, LAST_COLOR_MAP, {zScale, wireframe});
+      }
+    }
+
+    function reset3DCamera() {
+      if (window.resetThreeCamera) window.resetThreeCamera();
+    }
 
     function getMatColor(name, colorMap) {
       if (!colorMap[name]) {
@@ -543,6 +605,12 @@
         <span class="text-slate-300">Pressure load (*Dsload)</span>
       </span>`);
       $("g_visual_legend").innerHTML = legItems.join("");
+
+      LAST_PREVIEW_DATA = data;
+      LAST_COLOR_MAP = colorMap;
+      if (PREVIEW_MODE === "3d" && window.renderThreePreview) {
+        on3DControlChange();
+      }
     }
 
     function addCurrentToBatch() {
@@ -670,6 +738,221 @@
       await resetBatchDefaults();
     }
     initApp();
+  </script>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+    let renderer = null;
+    let scene = null;
+    let camera = null;
+    let controls = null;
+    let modelGroup = null;
+    let defaultCamPos = new THREE.Vector3(6.5, 5.2, 6.5);
+    let defaultTarget = new THREE.Vector3(1.4, 0.5, -1.4);
+
+    function ensureThreeScene() {
+      const container = document.getElementById("three_viewport");
+      if (!container) return false;
+      const w = container.clientWidth || 520;
+      const h = container.clientHeight || 288;
+      if (!renderer) {
+        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setClearColor(0x020617, 1);
+        renderer.setSize(w, h);
+        container.appendChild(renderer.domElement);
+
+        scene = new THREE.Scene();
+        camera = new THREE.PerspectiveCamera(40, w / h, 0.05, 500);
+        controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.08;
+
+        scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+        const dir1 = new THREE.DirectionalLight(0xffffff, 0.85);
+        dir1.position.set(10, 16, 12);
+        scene.add(dir1);
+        const dir2 = new THREE.DirectionalLight(0x94a3b8, 0.35);
+        dir2.position.set(-10, -6, -10);
+        scene.add(dir2);
+
+        const axes = new THREE.AxesHelper(3.2);
+        scene.add(axes);
+
+        modelGroup = new THREE.Group();
+        scene.add(modelGroup);
+
+        const animate = () => {
+          requestAnimationFrame(animate);
+          if (controls) controls.update();
+          if (renderer && scene && camera) renderer.render(scene, camera);
+        };
+        animate();
+
+        window.addEventListener("resize", () => {
+          const nw = container.clientWidth;
+          const nh = container.clientHeight;
+          if (nw > 0 && nh > 0 && renderer && camera) {
+            camera.aspect = nw / nh;
+            camera.updateProjectionMatrix();
+            renderer.setSize(nw, nh);
+          }
+        });
+      } else {
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      }
+      return true;
+    }
+
+    function createQuarterSectorGeo(rInner, rOuter, height) {
+      const shape = new THREE.Shape();
+      if (rInner <= 1e-6) {
+        shape.moveTo(0, 0);
+        shape.lineTo(rOuter, 0);
+        shape.absarc(0, 0, rOuter, 0, Math.PI / 2, false);
+        shape.lineTo(0, 0);
+      } else {
+        shape.moveTo(rInner, 0);
+        shape.lineTo(rOuter, 0);
+        shape.absarc(0, 0, rOuter, 0, Math.PI / 2, false);
+        shape.lineTo(0, rInner);
+        shape.absarc(0, 0, rInner, Math.PI / 2, 0, true);
+      }
+      const geo = new THREE.ExtrudeGeometry(shape, {
+        depth: height,
+        bevelEnabled: false,
+        curveSegments: 36,
+      });
+      // Rotate so 2D (x,y) lies on XZ plane and extrusion depth points along +Y (Abaqus +Z)
+      geo.rotateX(-Math.PI / 2);
+      return geo;
+    }
+
+    function addSolidMesh(parent, geo, colorHex, wireframe, yOffset) {
+      const mat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(colorHex),
+        roughness: 0.45,
+        metalness: 0.12,
+        wireframe: Boolean(wireframe),
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.y = yOffset;
+      parent.add(mesh);
+
+      if (!wireframe) {
+        const edges = new THREE.EdgesGeometry(geo, 22);
+        const line = new THREE.LineSegments(
+          edges,
+          new THREE.LineBasicMaterial({ color: 0x0f172a, transparent: true, opacity: 0.65 })
+        );
+        line.position.y = yOffset;
+        parent.add(line);
+      }
+    }
+
+    function clearGroup(grp) {
+      while (grp.children.length) {
+        const obj = grp.children.pop();
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) {
+          if (Array.isArray(obj.material)) obj.material.forEach(m => m.dispose());
+          else obj.material.dispose();
+        }
+      }
+    }
+
+    let cameraInitialized = false;
+
+    window.renderThreePreview = function(data, colorMap, opts = {}) {
+      if (!ensureThreeScene()) return;
+      clearGroup(modelGroup);
+
+      const g = data.geometry;
+      const zScale = opts.zScale ?? 4.0;
+      const wireframe = Boolean(opts.wireframe);
+      const removed = new Set(data.removed_rings || []);
+      const loads = data.loads || [];
+      const layers = data.layers || [];
+      const n = Math.max(1, layers.length);
+
+      const rIn = g.r_in;
+      const rOut = g.r_out;
+      // Clamp visual outer radius so the core & groove stay prominent in 3D view
+      const rOuterVis = Math.min(g.r_max, Math.max(rOut * 2.4, rOut + 1.5));
+      const dhVis = Math.max(0.02, g.dh * zScale);
+      const totalFilmH = n * dhVis;
+      const subH = Math.max(0.8, totalFilmH * 0.75);
+
+      // 1) Substrate block (y from -subH to 0)
+      const subGeo = createQuarterSectorGeo(0, rOuterVis, subH);
+      addSolidMesh(modelGroup, subGeo, colorMap[data.substrate_material] || "#475569", wireframe, -subH);
+
+      // 2) Film layers (Layer 1 = top, Layer N = bottom above substrate)
+      layers.forEach((layer, idx) => {
+        const yBottom = (n - 1 - idx) * dhVis;
+        const col = colorMap[layer.material] || "#06b6d4";
+        const isRemoved = removed.has(layer.index);
+
+        // Inner Core
+        addSolidMesh(modelGroup, createQuarterSectorGeo(0, rIn, dhVis), col, wireframe, yBottom);
+        // Groove ring (skip if removed by *Model Change, remove)
+        if (!isRemoved) {
+          addSolidMesh(modelGroup, createQuarterSectorGeo(rIn, rOut, dhVis), col, wireframe, yBottom);
+        }
+        // Outer region
+        addSolidMesh(modelGroup, createQuarterSectorGeo(rOut, rOuterVis, dhVis), col, wireframe, yBottom);
+
+        // 3) 3D Pressure Load Arrows (*Dsload) on loaded layer
+        const hasLoad = loads.some(ld => ld.layer === layer.index);
+        if (hasLoad) {
+          const yMid = yBottom + dhVis * 0.5;
+          const grooveWidth = Math.max(0.2, rOut - rIn);
+          const arrowLen = grooveWidth * 0.42;
+          const angles = [0.22, 0.58, 0.96, 1.34]; // 4 radial arrows across the 90-degree arc
+          angles.forEach(theta => {
+            const cosT = Math.cos(theta);
+            const sinT = Math.sin(theta);
+            // In our rotated coords: X = r*cos(theta), Z = -r*sin(theta)
+            const rMidIn = rIn + arrowLen;
+            const originIn = new THREE.Vector3(rMidIn * cosT, yMid, -rMidIn * sinT);
+            const dirIn = new THREE.Vector3(-cosT, 0, sinT).normalize();
+            modelGroup.add(new THREE.ArrowHelper(dirIn, originIn, arrowLen, 0xfacc15, arrowLen * 0.38, arrowLen * 0.25));
+
+            const rMidOut = rOut - arrowLen;
+            const originOut = new THREE.Vector3(rMidOut * cosT, yMid, -rMidOut * sinT);
+            const dirOut = new THREE.Vector3(cosT, 0, -sinT).normalize();
+            modelGroup.add(new THREE.ArrowHelper(dirOut, originOut, arrowLen, 0xfacc15, arrowLen * 0.38, arrowLen * 0.25));
+          });
+        }
+      });
+
+      const span = Math.max(rOuterVis, totalFilmH + subH);
+      defaultTarget = new THREE.Vector3(rOuterVis * 0.35, totalFilmH * 0.3, -rOuterVis * 0.35);
+      defaultCamPos = new THREE.Vector3(span * 1.45, span * 1.05, span * 1.35);
+      if (!cameraInitialized) {
+        camera.position.copy(defaultCamPos);
+        controls.target.copy(defaultTarget);
+        controls.update();
+        cameraInitialized = true;
+      }
+    };
+
+    window.resetThreeCamera = function() {
+      if (camera && controls) {
+        camera.position.copy(defaultCamPos);
+        controls.target.copy(defaultTarget);
+        controls.update();
+      }
+    };
+
+    // If data was already loaded before module finished initializing, render now
+    if (window.LAST_PREVIEW_DATA && window.on3DControlChange) {
+      window.on3DControlChange();
+    }
   </script>
 </body>
 </html>

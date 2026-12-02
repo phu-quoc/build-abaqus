@@ -33,8 +33,8 @@ flowchart TD
     D -- Yes --> F["Mesh once → data_‹case›.inut"]
     F --> G["Loop steps → ringNN_Ajj.inp (or ringNN.inp)"]
     G --> H["run_inp.bat / .sh + generation_log.txt"]
-    H --> P["GET /api/v2/preview<br/>đọc .inut + .inp → vẽ SVG (mặt cắt R-Z & 1/4 X-Y)"]
-    P --> I[Show visual preview, file list, .inp text, ZIP]
+    H --> P["GET /api/v2/preview<br/>đọc .inut + .inp → vẽ 3D (Three.js) & 2D (SVG)"]
+    P --> I[Show 3D/2D preview, file list, .inp text, ZIP]
 ```
 
 ## Tab 2 – Read from Image
