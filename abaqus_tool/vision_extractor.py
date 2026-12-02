@@ -1,42 +1,46 @@
 import json
 import re
-from typing import Any, Dict, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 import urllib.error
 import urllib.request
 
-from .models import RingCoreConfig
-
 VISION_SYSTEM_PROMPT = """You are an expert Abaqus FEA Ring-Core configuration extractor.
-Analyze the provided image (a table, technical drawing, screenshot, or specification of a FIB-DIC Ring-Core simulation)
-and extract one or more parameter configurations as strict JSON with this schema:
+Analyze the provided image (a table, technical drawing, screenshot, or specification of a
+multi-layer FIB-DIC Ring-Core simulation) and extract one or more cases as strict JSON:
 {
-  "configs": [
+  "cases": [
     {
-      "case_id": "string identifier (e.g. Din2-Dout4)",
-      "job_name": "string job name (default: data)",
+      "case_id": "string identifier (e.g. Din2-Dout4_TiN-Cu)",
       "d_in": 2.0,
       "d_out": 4.0,
-      "r_max": 40.0,
-      "t_film": 0.25,
       "dh": 0.05,
-      "e_film": 550000.0,
-      "nu_film": 0.25,
-      "e_subs": 165000.0,
-      "nu_subs": 0.22,
-      "sim_mode": "mode_a_equibiaxial",
-      "active_groove_step": 1,
-      "loaded_layer": 1,
-      "load_pressure": 1.0,
-      "output_format": "split"
+      "layer_materials": ["TiN", "TiN", "Cu", "Cu", "Cu"],
+      "substrate_material": "Si",
+      "scheme": "integral"
     }
   ],
   "notes": "Brief summary of what was extracted from the image"
 }
-Notes on unit conversions:
-- Convert any film thickness in nanometers (e.g. 250 nm, 500 nm, 750 nm) to micrometers (0.25, 0.50, 0.75).
-- Convert Young's modulus in GPa (e.g. 550 GPa, 165 GPa) to MPa (550000.0, 165000.0).
-- If d_out is not explicitly shown, use d_out = d_in + 2.0.
+Rules:
+- layer_materials lists the film layers from the TOP layer down to the substrate, one entry per layer.
+- If the image only gives a total film thickness and a material, repeat that material
+  round(thickness / dh) times. Default dh = 0.05 um (50 nm). You may instead return
+  "t_film" plus "film_material" and the tool will expand it.
+- Convert nanometers to micrometers (250 nm -> 0.25). All lengths are in micrometers.
+- If d_out is not shown, use d_out = d_in + 2.0.
+- scheme is "integral" (default) or "incremental".
 Return ONLY valid JSON."""
+
+
+def _expand_layers(item: Dict[str, Any], dh: float) -> List[str]:
+    layers = item.get("layer_materials")
+    if isinstance(layers, list) and layers:
+        return [str(m).strip() for m in layers if str(m).strip()]
+    t_film = float(item.get("t_film", 0.25))
+    if t_film > 10.0:  # nm -> um
+        t_film /= 1000.0
+    n = max(1, int(round(t_film / dh)))
+    return [str(item.get("film_material") or "TiN").strip()] * n
 
 
 def parse_vision_llm_json(raw_text: str) -> Dict[str, Any]:
@@ -51,31 +55,38 @@ def parse_vision_llm_json(raw_text: str) -> Dict[str, Any]:
             cleaned = cleaned[brace_start : brace_end + 1]
 
     data = json.loads(cleaned)
-    raw_configs = data.get("configs")
-    if not isinstance(raw_configs, list):
+    raw_cases = data.get("cases")
+    if not isinstance(raw_cases, list):
         if isinstance(data, dict) and ("d_in" in data or "case_id" in data):
-            raw_configs = [data]
+            raw_cases = [data]
         else:
-            raw_configs = []
+            raw_cases = []
 
-    normalized = []
-    for item in raw_configs:
+    normalized: List[Dict[str, Any]] = []
+    for idx, item in enumerate(raw_cases, start=1):
         if not isinstance(item, dict):
             continue
-        # Convert nm -> um if user/LLM returned > 10 for t_film
-        if "t_film" in item and float(item["t_film"]) > 10.0:
-            item["t_film"] = float(item["t_film"]) / 1000.0
-        # Convert GPa -> MPa if E < 5000
-        if "e_film" in item and 0 < float(item["e_film"]) < 5000.0:
-            item["e_film"] = float(item["e_film"]) * 1000.0
-        if "e_subs" in item and 0 < float(item["e_subs"]) < 5000.0:
-            item["e_subs"] = float(item["e_subs"]) * 1000.0
-
-        cfg = RingCoreConfig.from_dict(item)
-        normalized.append(cfg.to_dict())
+        d_in = float(item.get("d_in", 2.0))
+        d_out = float(item["d_out"]) if item.get("d_out") not in (None, "") else d_in + 2.0
+        dh = float(item.get("dh", 0.05))
+        if dh <= 0:
+            dh = 0.05
+        scheme = str(item.get("scheme", "integral")).lower()
+        normalized.append(
+            {
+                "case_id": str(item.get("case_id") or f"case{idx}"),
+                "d_in": d_in,
+                "d_out": d_out,
+                "r_max": float(item.get("r_max", 40.0)),
+                "dh": dh,
+                "layer_materials": _expand_layers(item, dh),
+                "substrate_material": str(item.get("substrate_material") or "Si").strip(),
+                "scheme": scheme if scheme in ("integral", "incremental") else "integral",
+            }
+        )
 
     return {
-        "configs": normalized,
+        "cases": normalized,
         "notes": data.get("notes", "Extracted successfully."),
     }
 
@@ -87,6 +98,7 @@ def build_vision_payload(
     image_base64: str,
     mime_type: str = "image/png",
     custom_prompt: str = "",
+    known_materials: Optional[List[str]] = None,
 ) -> Tuple[str, Dict[str, str], Dict[str, Any]]:
     provider_clean = provider.strip().lower()
     # Strip data URL prefix if present
@@ -96,6 +108,11 @@ def build_vision_payload(
             mime_type = header.split(":", 1)[1].split(";", 1)[0]
 
     prompt_text = VISION_SYSTEM_PROMPT
+    if known_materials:
+        prompt_text += (
+            "\n\nMaterial names available in the tool (use exactly these names when they match): "
+            + ", ".join(known_materials)
+        )
     if custom_prompt.strip():
         prompt_text += f"\n\nAdditional user hint: {custom_prompt.strip()}"
 
@@ -158,6 +175,7 @@ def extract_params_from_image(
     image_base64: str,
     mime_type: str = "image/png",
     custom_prompt: str = "",
+    known_materials: Optional[List[str]] = None,
 ) -> Dict[str, Any]:
     if not api_key or not api_key.strip():
         raise ValueError("API Key is required to call Vision API.")
@@ -171,6 +189,7 @@ def extract_params_from_image(
         image_base64=image_base64,
         mime_type=mime_type,
         custom_prompt=custom_prompt,
+        known_materials=known_materials,
     )
     req = urllib.request.Request(
         url,

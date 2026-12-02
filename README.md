@@ -1,39 +1,52 @@
-# build-abaqus
+# Hướng dẫn sử dụng Web
 
-Tool Python thuần sinh file `.inp` / `.inut` Abaqus cho mô hình Ring-Core (FIB-DIC) theo tham số.
+Web gồm **3 tab** dùng để tạo bộ file đầu vào Abaqus (`.inut`, `.inp`) cho mô hình ring-core đa lớp (Mode A).
 
-## Cấu trúc
-```
-abaqus_tool/        # package chính (mesher, inp_writer, validator, batch, web_server)
-  data/             # topology tham chiếu (ref_topology.json.gz)
-  static/           # giao diện web
-scripts/            # CLI: generate_ringcore.py, strip_inp.py
-configs/            # cs8_batch_inputs.csv
-docs/               # spec & cấu hình FEA
-tests/              # unittest
-data/samples/       # file mẫu nặng (git ignore)
-output/             # file sinh ra (git ignore)
+```mermaid
+flowchart LR
+    T1["1. Generate<br/>Tạo 1 mô hình"] --> ZIP["Download .ZIP"]
+    T2["2. Read from Image<br/>Đọc từ ảnh (AI)"] --> T1
+    T2 --> T3["3. Batch<br/>Tạo nhiều mô hình"]
+    T1 --> T3 --> ZIP
 ```
 
-## Dùng
-```bash
-python scripts/generate_ringcore.py --batch configs/cs8_batch_inputs.csv --out-dir output
-python scripts/generate_ringcore.py --verify-test
-python -m unittest discover tests
-```
+---
 
-## v2: đa lớp, Mode A, chạy batch, hậu xử lý
-```bash
-# 1) sinh 210 file ring{NN}_A{jj}.inp cho 20 lớp (1000 nm), vật liệu từng lớp (trên->dưới)
-python scripts/ringcore_v2.py generate --din 2 --t-film 1.0 --layers "TiN;Cu;TiN;Cu;..." --out-dir output
-# 2) chạy Abaqus (Windows) hoặc kiểm tra bằng --dry-run
-python scripts/ringcore_v2.py run --dir output --dry-run
-# 3) cắt .dat (dòng 132-152) + trích dữ liệu
-python scripts/ringcore_v2.py post --dir output --strain --profile
-# thư viện vật liệu (A->Z), sửa được
-python scripts/ringcore_v2.py materials --add Cu 120 0.34
-```
-- Số lớp N = `t_film / dh` (≤ 100). Quy tắc tải: `ringNN_Ajj` bóc rãnh tới lớp NN, tải trên lớp jj ≤ NN.
-- `--scheme incremental` sinh `ringNN.inp` (tải lớp 1) như `Maincode_CreateFile` cũ.
-- Giá trị vật liệu là tham khảo; sửa `configs/materials.json` hoặc `--override NAME:E_MPa:nu`.
-- Điểm cần cải thiện: [docs/IMPROVEMENTS.md](docs/IMPROVEMENTS.md).
+## 1. Tab `Generate` — Tạo 1 mô hình & quản lý vật liệu
+
+1. Nhập **Case ID**, **D_in** (2–5 µm), **D_out** (mặc định tự = `D_in + 2`), **R_max**.
+2. Nhập **dh** (độ dày mỗi lớp) và **N** (1–100 lớp) → **t_film** tự tính.
+3. Chọn **Substrate material** (đế) và vật liệu từng lớp (`Layer 01` = trên cùng). Muốn gán nhanh cho mọi lớp, dùng **Set all layers**.
+4. Chọn **Series scheme**:
+   - **Integral** (`ringNN_Ajj.inp`): đủ mọi tổ hợp đào & đặt tải (`N(N+1)/2` file).
+   - **Incremental** (`ringNN.inp`): tải luôn ở lớp 1 (`N` file).
+5. Bấm **Generate files** → xem trước bên phải → bấm **Download .ZIP** (hoặc bấm **+ Add to Batch** để chạy chung ở Tab 3).
+
+**Thêm / sửa vật liệu (khung Material library bên phải):**
+Nhập `Name`, `E (GPa)`, `ν` (0 → <0.5) → bấm **Save material**. Danh sách tự xếp A→Z và cập nhật ngay vào các ô chọn.
+
+---
+
+## 2. Tab `Read from Image (AI)` — Đọc thông số từ ảnh
+
+1. Chọn **AI provider** (Gemini / OpenAI) và nhập **API key**.
+2. Chọn ảnh hoặc dán (`Ctrl+V` / `Cmd+V`), có thể thêm ghi chú ở ô **Extra hint**.
+3. Bấm **Extract cases from image** → kiểm tra lại số liệu AI đọc được.
+4. Bấm **Load first case into form** (sang Tab 1) hoặc **+ Add all to Batch** (sang Tab 3).
+
+---
+
+## 3. Tab `Batch` — Tạo nhiều mô hình cùng lúc
+
+1. Thêm mô hình từ Tab 1 (**+ Add to Batch**) hoặc Tab 2 (**+ Add all to Batch**).
+2. Bấm **Edit** để đưa về Tab 1 sửa, **Delete** để xóa, **Reset to examples** để lấy lại 3 mẫu mặc định.
+3. Bấm **Generate all cases** → xem log (`SUCCESS` / `FAILED`) → bấm **Download .ZIP**.
+
+---
+
+## Lưu ý nhanh
+
+- **Gói `.ZIP` gồm:** file lưới `.inut`, các file `.inp`, script chạy `run_inp.bat`/`.sh`, và `generation_log.txt`.
+- **Không có file `.dat`:** Web chỉ tạo file đầu vào; file `.dat` do Abaqus sinh ra khi bạn chạy trên máy có cài Abaqus.
+- **Ghi đè kết quả cũ:** Mỗi lần bấm Generate mới sẽ xóa kết quả cũ trên server — hãy tải `.ZIP` trước khi chạy lần tiếp theo.
+- **Báo lỗi `Unknown material`:** Thêm vật liệu đó ở khung **Material library** (Tab 1) rồi chạy lại.

@@ -1,194 +1,186 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Abaqus Parametric .INP / .INUT Generator Tool</title>
+  <title>Abaqus Multi-layer Ring-Core Generator</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
   <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-10">
     <div class="max-w-7xl mx-auto px-6 py-4 flex flex-wrap items-center justify-between gap-4">
       <div>
-        <h1 class="text-xl font-bold text-cyan-400">Abaqus Parametric .INP / .INUT Generator</h1>
-        <p class="text-xs text-slate-400">Pure-Python 3D Quarter-Symmetry Ring-Core C3D8R Mesher • AI Vision Input • Batch CSV</p>
+        <h1 class="text-xl font-bold text-cyan-400">Abaqus Multi-layer Ring-Core Generator</h1>
+        <p class="text-xs text-slate-400">Mode A &bull; 1&ndash;100 film layers &bull; per-layer materials &bull; batch .inp series</p>
       </div>
-      <div class="flex gap-2">
-        <button onclick="switchTab('single')" id="tab-btn-single" class="px-4 py-2 rounded-lg text-sm font-medium bg-cyan-600 text-white">1. Cấu hình & Kiểm thử chuẩn</button>
-        <button onclick="switchTab('vision')" id="tab-btn-vision" class="px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 text-slate-300 hover:bg-slate-700">2. Đọc Input từ Ảnh (AI Vision)</button>
-        <button onclick="switchTab('batch')" id="tab-btn-batch" class="px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 text-slate-300 hover:bg-slate-700">3. Chạy Batch CSV & Tải ZIP</button>
+      <div class="flex flex-wrap gap-2">
+        <button onclick="switchTab('generate')" id="tab-btn-generate" class="px-4 py-2 rounded-lg text-sm font-medium bg-cyan-600 text-white">1. Generate</button>
+        <button onclick="switchTab('vision')" id="tab-btn-vision" class="px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 text-slate-300 hover:bg-slate-700">2. Read from Image (AI)</button>
+        <button onclick="switchTab('batch')" id="tab-btn-batch" class="px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 text-slate-300 hover:bg-slate-700">3. Batch</button>
       </div>
     </div>
   </header>
 
   <main class="max-w-7xl mx-auto px-6 py-6">
-    <!-- TAB 1: SINGLE CONFIG -->
-    <section id="tab-single" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- TAB 1: GENERATE -->
+    <section id="tab-generate" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
       <div class="lg:col-span-6 bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
         <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-          <h2 class="font-semibold text-cyan-300">Thông số hình học, vật liệu & bước tải</h2>
-          <div class="flex gap-1.5">
-            <button onclick="applyPreset('Din2-Dout4')" class="px-2.5 py-1 text-xs rounded bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-600/50">Test Chuẩn Din2-Dout4</button>
-            <button onclick="applyPreset('Din3-Dout5')" class="px-2.5 py-1 text-xs rounded bg-slate-800 hover:bg-slate-700">Din3-Dout5</button>
-            <button onclick="applyPreset('Din4-Dout6')" class="px-2.5 py-1 text-xs rounded bg-slate-800 hover:bg-slate-700">Din4-Dout6</button>
-            <button onclick="applyPreset('Din5-Dout7')" class="px-2.5 py-1 text-xs rounded bg-slate-800 hover:bg-slate-700">Din5-Dout7</button>
-          </div>
+          <h2 class="font-semibold text-cyan-300">Multi-layer case (Mode A)</h2>
+          <span class="text-xs text-slate-400">1 &rarr; 100 layers</span>
         </div>
 
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Case ID (Model Name)</label>
-            <input id="f_case_id" value="Din2-Dout4" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-1.5" />
+          <div class="col-span-2 sm:col-span-3">
+            <label class="block text-xs text-slate-400 mb-1">Case ID (used in file / folder names)</label>
+            <input id="g_case_id" value="Din2-Dout4" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-1.5" />
           </div>
           <div>
-            <label class="block text-xs text-slate-400 mb-1">Job Name</label>
-            <input id="f_job_name" value="data" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-1.5" />
+            <label class="block text-xs text-slate-400 mb-1">D_in (&micro;m)</label>
+            <input id="g_d_in" type="number" step="0.1" value="2.0" oninput="syncDout()" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-1.5" />
           </div>
           <div>
-            <label class="block text-xs text-slate-400 mb-1">File .inut đi kèm</label>
-            <input id="f_include_filename" value="data.inut" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-1.5" />
-          </div>
-
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">D_in (µm)</label>
-            <input id="f_d_in" type="number" step="0.1" value="2.0" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-1.5" />
+            <label class="block text-xs text-slate-400 mb-1">D_out (&micro;m)</label>
+            <input id="g_d_out" type="number" step="0.1" value="4.0" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-1.5 disabled:opacity-50" disabled />
+            <label class="flex items-center gap-1 mt-1 text-[11px] text-slate-400">
+              <input id="g_dout_auto" type="checkbox" checked onchange="syncDout()" /> D_out = D_in + 2
+            </label>
           </div>
           <div>
-            <label class="block text-xs text-slate-400 mb-1">D_out (µm)</label>
-            <input id="f_d_out" type="number" step="0.1" value="4.0" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-1.5" />
+            <label class="block text-xs text-slate-400 mb-1">R_max (&micro;m)</label>
+            <input id="g_r_max" type="number" step="1" value="40" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-1.5" />
           </div>
           <div>
-            <label class="block text-xs text-slate-400 mb-1">R_max miền ngoài (µm)</label>
-            <input id="f_r_max" type="number" step="1" value="40.0" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-1.5" />
+            <label class="block text-xs text-slate-400 mb-1">Layer thickness dh (&micro;m)</label>
+            <input id="g_dh" type="number" step="0.01" value="0.05" oninput="updateThickness()" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-1.5" />
           </div>
-
           <div>
-            <label class="block text-xs text-slate-400 mb-1">Chiều dày màng t_film (µm)</label>
-            <select id="f_t_film" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-1.5">
-              <option value="0.25" selected>0.25 µm (250 nm - T250)</option>
-              <option value="0.50">0.50 µm (500 nm - T500)</option>
-              <option value="0.75">0.75 µm (750 nm - T750)</option>
+            <label class="block text-xs text-slate-400 mb-1">Number of layers N (1..100)</label>
+            <input id="g_n_layers" type="number" min="1" max="100" value="5" oninput="renderLayers()" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-1.5" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Total film t_film (&micro;m)</label>
+            <input id="g_t_film" readonly value="0.25" class="w-full bg-slate-950/60 border border-slate-800 rounded px-3 py-1.5 text-slate-400" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Series scheme</label>
+            <select id="g_scheme" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-1.5">
+              <option value="integral" selected>Integral (ringNN_Ajj.inp)</option>
+              <option value="incremental">Incremental (ringNN.inp)</option>
             </select>
           </div>
           <div>
-            <label class="block text-xs text-slate-400 mb-1">Chiều sâu mỗi lớp dh (µm)</label>
-            <input id="f_dh" type="number" step="0.01" value="0.05" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-1.5" />
+            <label class="block text-xs text-slate-400 mb-1">File prefix</label>
+            <input id="g_prefix" value="ring" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-1.5" />
           </div>
           <div>
-            <label class="block text-xs text-slate-400 mb-1">Chế độ bài toán</label>
-            <select id="f_sim_mode" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-1.5">
-              <option value="mode_a_equibiaxial" selected>Mode A: Hiệu chuẩn (Dsload + Remove)</option>
-              <option value="mode_b_residual">Mode B: Xả ứng suất dư đa bước</option>
-            </select>
-          </div>
-
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">E_film TiN (MPa)</label>
-            <input id="f_e_film" type="number" value="550000" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-1.5" />
-          </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Poisson ν_film TiN</label>
-            <input id="f_nu_film" type="number" step="0.01" value="0.25" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-1.5" />
-          </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Áp suất P (MPa)</label>
-            <input id="f_load_pressure" type="number" step="0.1" value="1.0" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-1.5" />
-          </div>
-
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">E_subs Si (MPa)</label>
-            <input id="f_e_subs" type="number" value="165000" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-1.5" />
-          </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Poisson ν_subs Si</label>
-            <input id="f_nu_subs" type="number" step="0.01" value="0.22" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-1.5" />
-          </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Định dạng xuất</label>
-            <select id="f_output_format" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-1.5">
-              <option value="split" selected>Tách .inp + .inut (*include)</option>
-              <option value="merged">Gộp 1 file .inp độc lập</option>
-            </select>
-          </div>
-
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Bước bóc rãnh i (1..15)</label>
-            <input id="f_active_groove_step" type="number" min="1" max="15" value="1" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-1.5" />
-          </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Lớp đặt tải j (1..i)</label>
-            <input id="f_loaded_layer" type="number" min="1" max="15" value="1" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-1.5" />
+            <label class="block text-xs text-slate-400 mb-1">Substrate material</label>
+            <select id="g_substrate" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-1.5"></select>
           </div>
         </div>
 
-        <div class="pt-3 flex flex-wrap gap-3">
-          <button onclick="generateSingle()" class="px-5 py-2.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-semibold text-sm shadow">
-            Sinh File .INP & .INUT + Kiểm Định
-          </button>
-          <button onclick="addCurrentToBatch()" class="px-4 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm">
-            + Thêm vào danh sách Batch
-          </button>
+        <div class="border-t border-slate-800 pt-3 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="text-xs font-semibold text-slate-300">Film material per layer (Layer 01 = top):</label>
+            <div class="flex items-center gap-2">
+              <select id="g_bulk_mat" class="bg-slate-950 border border-slate-700 rounded px-2 py-1 text-xs"></select>
+              <button onclick="applyBulkMaterial()" class="px-2.5 py-1 text-xs rounded bg-slate-800 hover:bg-slate-700 text-cyan-300">Set all layers</button>
+            </div>
+          </div>
+          <div id="g_layer_list" class="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-60 overflow-y-auto pr-1"></div>
+        </div>
+
+        <div class="pt-2 flex flex-wrap gap-3">
+          <button onclick="generateSingle()" class="px-5 py-2.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-semibold text-sm shadow">Generate files (.inut + .inp series)</button>
+          <button onclick="addCurrentToBatch()" class="px-4 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm">+ Add to Batch</button>
+          <a id="g_zip_btn" href="#" class="hidden px-4 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm">Download .ZIP</a>
         </div>
       </div>
 
-      <div class="lg:col-span-6 bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
-        <h2 class="font-semibold text-cyan-300 border-b border-slate-800 pb-3">Kết quả kiểm định & Xem trước file .INP</h2>
-        <div id="single-status" class="text-sm text-slate-400">Bấm "Sinh File .INP & .INUT + Kiểm Định" để tạo file và đối chiếu với <code>data_test.inut</code> & <code>ring01_test.inp</code>.</div>
-        <div id="download-links" class="hidden flex flex-wrap gap-2"></div>
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Nội dung file .INP:</label>
-          <pre id="inp-preview" class="bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs font-mono text-emerald-300 overflow-x-auto max-h-96"></pre>
+      <div class="lg:col-span-6 space-y-6">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-3">
+          <h2 class="font-semibold text-cyan-300 border-b border-slate-800 pb-2">Material library (sorted A&rarr;Z)</h2>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+            <input id="mat_name" placeholder="Name (e.g. DLC)" class="bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5" />
+            <input id="mat_e" type="number" step="1" placeholder="E (GPa)" class="bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5" />
+            <input id="mat_nu" type="number" step="0.01" placeholder="&nu; (0..0.49)" class="bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5" />
+            <button onclick="saveMaterial()" class="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-medium">Save material</button>
+          </div>
+          <div id="mat_status" class="text-xs text-slate-400">Values are typical bulk references &mdash; edit them with measured thin-film values.</div>
+          <div class="max-h-40 overflow-y-auto border border-slate-800 rounded">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-950 text-slate-400 sticky top-0">
+                <tr><th class="py-1.5 px-2">Name</th><th class="py-1.5 px-2">E (GPa)</th><th class="py-1.5 px-2">&nu;</th><th class="py-1.5 px-2">Source</th></tr>
+              </thead>
+              <tbody id="mat_tbody" class="divide-y divide-slate-800/60"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-3">
+          <h2 class="font-semibold text-cyan-300 border-b border-slate-800 pb-2">Result &amp; preview</h2>
+          <div id="g_status" class="text-sm text-slate-400">Choose layers and materials, then click "Generate files".</div>
+          <div id="g_files" class="hidden">
+            <label class="block text-xs text-slate-400 mb-1">Generated files</label>
+            <div id="g_file_list" class="flex flex-wrap gap-1.5 text-[11px] font-mono max-h-28 overflow-y-auto"></div>
+          </div>
+          <div class="text-xs text-slate-400 bg-slate-950 border border-slate-800 rounded p-2">
+            The <code>.dat</code> result files are <b>not</b> created here. Run <code>run_inp.bat</code> (Windows) or
+            <code>run_inp.sh</code> on a machine with Abaqus; Abaqus writes one <code>.dat</code> per job.
+            Then trim/extract them with <code>python3 scripts/ringcore_v2.py post --dir &lt;folder&gt; --strain --profile</code>.
+          </div>
+          <pre id="g_preview" class="bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs font-mono text-emerald-300 overflow-x-auto max-h-72"></pre>
         </div>
       </div>
     </section>
 
-    <!-- TAB 2: AI VISION -->
+    <!-- TAB 2: VISION -->
     <section id="tab-vision" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
       <div class="lg:col-span-6 bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
-        <h2 class="font-semibold text-cyan-300 border-b border-slate-800 pb-3">Đọc thông số đầu vào từ Ảnh (AI Vision API)</h2>
+        <h2 class="font-semibold text-cyan-300 border-b border-slate-800 pb-3">Read multi-layer cases from an image (AI Vision)</h2>
+        <p class="text-xs text-slate-400">Upload a table or drawing that lists layers, thicknesses and materials. The AI returns cases you can load into the form or add to the batch.</p>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
           <div>
-            <label class="block text-xs text-slate-400 mb-1">Nhà cung cấp AI</label>
+            <label class="block text-xs text-slate-400 mb-1">AI provider</label>
             <select id="v_provider" onchange="updateVisionModelDefault()" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-1.5">
               <option value="gemini" selected>Google Gemini API</option>
-              <option value="openai">OpenAI Compatible API</option>
+              <option value="openai">OpenAI-compatible API</option>
             </select>
           </div>
           <div>
-            <label class="block text-xs text-slate-400 mb-1">Tên Model Vision</label>
+            <label class="block text-xs text-slate-400 mb-1">Vision model</label>
             <input id="v_model" value="gemini-2.5-flash" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-1.5" />
           </div>
           <div class="sm:col-span-2">
-            <label class="block text-xs text-slate-400 mb-1">API Key (lưu tạm trên trình duyệt của bạn)</label>
-            <input id="v_api_key" type="password" placeholder="Nhập Gemini API Key (AIza...) hoặc OpenAI Key (sk-...)" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-1.5" />
+            <label class="block text-xs text-slate-400 mb-1">API key (kept in this browser tab only)</label>
+            <input id="v_api_key" type="password" placeholder="Gemini key (AIza...) or OpenAI key (sk-...)" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-1.5" />
           </div>
           <div class="sm:col-span-2">
-            <label class="block text-xs text-slate-400 mb-1">Chọn file ảnh hoặc dán ảnh (Ctrl+V / Cmd+V)</label>
+            <label class="block text-xs text-slate-400 mb-1">Choose an image or paste one (Ctrl+V / Cmd+V)</label>
             <input id="v_file" type="file" accept="image/*" onchange="handleImageFile(this)" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-1.5 text-xs" />
           </div>
           <div class="sm:col-span-2">
-            <label class="block text-xs text-slate-400 mb-1">Gợi ý bổ sung cho AI (tùy chọn)</label>
-            <input id="v_prompt" placeholder="VD: Đọc tất cả các dòng trong bảng thông số hình học Ring-Core..." class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-1.5" />
+            <label class="block text-xs text-slate-400 mb-1">Extra hint for the AI (optional)</label>
+            <input id="v_prompt" placeholder="e.g. Layer 1-2 are TiN, layer 3-5 are Cu" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-1.5" />
           </div>
         </div>
         <div id="v_preview_box" class="hidden border border-slate-800 rounded-lg p-2 bg-slate-950">
           <img id="v_preview_img" class="max-h-56 mx-auto rounded" alt="Preview" />
         </div>
-        <button onclick="runVisionExtract()" class="px-5 py-2.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-semibold text-sm">
-          Gọi AI Đọc Thông Số Từ Ảnh
-        </button>
+        <button onclick="runVisionExtract()" class="px-5 py-2.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-semibold text-sm">Extract cases from image</button>
       </div>
 
       <div class="lg:col-span-6 bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
-        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-          <h2 class="font-semibold text-cyan-300">Thông số AI trích xuất được</h2>
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+          <h2 class="font-semibold text-cyan-300">Extracted cases</h2>
           <div class="flex gap-2">
-            <button onclick="applyVisionToForm()" class="px-3 py-1.5 text-xs rounded bg-emerald-600 hover:bg-emerald-500 text-white">Áp dụng dòng đầu vào Form</button>
-            <button onclick="appendVisionToBatch()" class="px-3 py-1.5 text-xs rounded bg-cyan-600 hover:bg-cyan-500 text-white">+ Thêm tất cả vào Batch</button>
+            <button onclick="loadVisionFirstIntoForm()" class="px-3 py-1.5 text-xs rounded bg-emerald-600 hover:bg-emerald-500 text-white">Load first case into form</button>
+            <button onclick="addVisionToBatch()" class="px-3 py-1.5 text-xs rounded bg-cyan-600 hover:bg-cyan-500 text-white">+ Add all to Batch</button>
           </div>
         </div>
-        <div id="vision-status" class="text-sm text-slate-400">Tải ảnh chụp bảng thông số hoặc bản vẽ và bấm "Gọi AI Đọc Thông Số Từ Ảnh".</div>
-        <pre id="vision-json" class="bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs font-mono text-cyan-300 overflow-x-auto max-h-96"></pre>
+        <div id="vision_status" class="text-sm text-slate-400">Upload an image and click "Extract cases from image".</div>
+        <pre id="vision_json" class="bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs font-mono text-cyan-300 overflow-x-auto max-h-96"></pre>
       </div>
     </section>
 
@@ -197,16 +189,12 @@
       <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
           <div>
-            <h2 class="font-semibold text-cyan-300">Danh sách cấu hình chạy hàng loạt (Batch Mode)</h2>
-            <p class="text-xs text-slate-400">Sinh tự động file <code>RingCore_Din_&lt;value&gt;_&lt;case_id&gt;.inp</code> + <code>data_&lt;case_id&gt;.inut</code> và <code>generation_log.txt</code></p>
+            <h2 class="font-semibold text-cyan-300">Batch of multi-layer cases</h2>
+            <p class="text-xs text-slate-400">Each case gets its own folder: <code>data_&lt;case&gt;.inut</code>, the <code>.inp</code> series, <code>run_inp.bat/.sh</code> and a log. One failing case does not stop the rest.</p>
           </div>
           <div class="flex gap-2">
-            <button onclick="runBatchNow()" class="px-5 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-semibold text-sm">
-              Chạy Batch Sinh Toàn Bộ File
-            </button>
-            <a href="/api/download-zip" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm">
-              Tải Gói .ZIP
-            </a>
+            <button onclick="runBatchNow()" class="px-5 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-semibold text-sm">Generate all cases</button>
+            <a id="b_zip_btn" href="#" class="hidden px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm">Download .ZIP</a>
           </div>
         </div>
 
@@ -215,252 +203,310 @@
             <thead>
               <tr class="border-b border-slate-800 text-slate-400">
                 <th class="py-2 px-2">Case ID</th>
-                <th class="py-2 px-2">Job Name</th>
-                <th class="py-2 px-2">D_in (µm)</th>
-                <th class="py-2 px-2">D_out (µm)</th>
-                <th class="py-2 px-2">t_film (µm)</th>
-                <th class="py-2 px-2">E_film (MPa)</th>
-                <th class="py-2 px-2">ν_film</th>
-                <th class="py-2 px-2">Bước bóc i</th>
-                <th class="py-2 px-2">Lớp tải j</th>
-                <th class="py-2 px-2">Xóa</th>
+                <th class="py-2 px-2">D_in</th>
+                <th class="py-2 px-2">D_out</th>
+                <th class="py-2 px-2">N</th>
+                <th class="py-2 px-2">dh</th>
+                <th class="py-2 px-2">Layer stack (top &rarr; bottom)</th>
+                <th class="py-2 px-2">Substrate</th>
+                <th class="py-2 px-2">Scheme</th>
+                <th class="py-2 px-2">Edit</th>
               </tr>
             </thead>
-            <tbody id="batch-tbody" class="divide-y divide-slate-800/60"></tbody>
+            <tbody id="batch_tbody" class="divide-y divide-slate-800/60"></tbody>
           </table>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="resetBatchDefaults()" class="px-3 py-1.5 text-xs rounded bg-slate-800 hover:bg-slate-700">Reset to examples</button>
+          <button onclick="BATCH_CASES = []; renderBatch();" class="px-3 py-1.5 text-xs rounded bg-slate-800 hover:bg-slate-700">Clear list</button>
         </div>
 
         <div>
-          <label class="block text-xs text-slate-400 mb-1">Nhật ký chạy hàng loạt (generation_log.txt):</label>
-          <pre id="batch-log" class="bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs font-mono text-emerald-300 overflow-x-auto max-h-80"></pre>
+          <label class="block text-xs text-slate-400 mb-1">Batch log (generation_log.txt):</label>
+          <pre id="batch_log" class="bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs font-mono text-emerald-300 overflow-x-auto max-h-80"></pre>
         </div>
       </div>
     </section>
   </main>
 
   <script>
-    let PRESETS = {};
-    let BATCH_ROWS = [];
-    let CURRENT_IMAGE_BASE64 = "";
-    let CURRENT_IMAGE_MIME = "image/png";
-    let EXTRACTED_VISION_CONFIGS = [];
+    let MATERIALS = [];
+    let BATCH_CASES = [];
+    let VISION_CASES = [];
+    let IMAGE_B64 = "";
+    let IMAGE_MIME = "image/png";
+
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
     function switchTab(tab) {
-      ["single", "vision", "batch"].forEach(t => {
-        document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tab);
-        const btn = document.getElementById(`tab-btn-${t}`);
-        btn.className = t === tab
-          ? "px-4 py-2 rounded-lg text-sm font-medium bg-cyan-600 text-white"
-          : "px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 text-slate-300 hover:bg-slate-700";
+      ["generate", "vision", "batch"].forEach(t => {
+        $(`tab-${t}`).classList.toggle("hidden", t !== tab);
+        const btn = $(`tab-btn-${t}`);
+        btn.className = "px-4 py-2 rounded-lg text-sm font-medium " +
+          (t === tab ? "bg-cyan-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700");
       });
-      if (tab === "batch") renderBatchTable();
     }
 
-    function readFormConfig() {
+    async function api(method, url, body) {
+      const resp = await fetch(url, {
+        method,
+        headers: {"Content-Type": "application/json"},
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      const data = await resp.json();
+      return {ok: resp.ok, data};
+    }
+
+    // ---------- materials ----------
+    function matOptions(selected) {
+      return MATERIALS.map(m =>
+        `<option value="${esc(m.name)}" ${m.name === selected ? "selected" : ""}>${esc(m.name)} (${m.E_GPa} GPa, v=${m.nu})</option>`
+      ).join("");
+    }
+    const hasMat = name => MATERIALS.some(m => m.name === name);
+    const firstMat = pref => hasMat(pref) ? pref : (MATERIALS[0] ? MATERIALS[0].name : "");
+
+    function renderMaterials() {
+      $("mat_tbody").innerHTML = MATERIALS.map(m => `
+        <tr>
+          <td class="py-1 px-2 font-mono text-cyan-300">${esc(m.name)}</td>
+          <td class="py-1 px-2">${m.E_GPa}</td>
+          <td class="py-1 px-2">${m.nu}</td>
+          <td class="py-1 px-2 text-slate-400">${esc(m.source)}</td>
+        </tr>`).join("");
+      $("g_substrate").innerHTML = matOptions($("g_substrate").value || firstMat("Si"));
+      $("g_bulk_mat").innerHTML = matOptions($("g_bulk_mat").value || firstMat("TiN"));
+      renderLayers();
+    }
+
+    async function loadMaterials() {
+      const {ok, data} = await api("GET", "/api/v2/materials");
+      if (ok) { MATERIALS = data.materials || []; renderMaterials(); }
+    }
+
+    async function saveMaterial() {
+      const st = $("mat_status");
+      const name = $("mat_name").value.trim();
+      const E_GPa = parseFloat($("mat_e").value);
+      const nu = parseFloat($("mat_nu").value);
+      if (!name || Number.isNaN(E_GPa) || Number.isNaN(nu)) {
+        st.innerHTML = '<span class="text-red-400">Enter a name, E (GPa) and &nu;.</span>';
+        return;
+      }
+      const {ok, data} = await api("POST", "/api/v2/materials", {name, E_GPa, nu, source: "web-ui"});
+      if (!ok) { st.innerHTML = `<span class="text-red-400">Error: ${esc(data.error)}</span>`; return; }
+      MATERIALS = data.materials;
+      renderMaterials();
+      st.innerHTML = `<span class="text-emerald-400">Saved <b>${esc(data.saved)}</b> (library re-sorted A&rarr;Z).</span>`;
+    }
+
+    // ---------- generate form ----------
+    const nLayers = () => Math.max(1, Math.min(100, parseInt($("g_n_layers").value || "1", 10)));
+
+    function syncDout() {
+      const auto = $("g_dout_auto").checked;
+      $("g_d_out").disabled = auto;
+      if (auto) $("g_d_out").value = (parseFloat($("g_d_in").value || "0") + 2).toFixed(2).replace(/\.?0+$/, "");
+    }
+
+    function updateThickness() {
+      $("g_t_film").value = (nLayers() * parseFloat($("g_dh").value || "0.05")).toFixed(3);
+    }
+
+    function renderLayers(values) {
+      updateThickness();
+      const n = nLayers();
+      const prev = values || Array.from($("g_layer_list").querySelectorAll("select")).map(s => s.value);
+      const def = firstMat("TiN");
+      let html = "";
+      for (let i = 0; i < n; i++) {
+        const cur = hasMat(prev[i]) ? prev[i] : def;
+        html += `<div class="bg-slate-950 border border-slate-800 rounded p-2">
+          <label class="block text-[11px] text-slate-400 mb-1">Layer ${String(i + 1).padStart(2, "0")}</label>
+          <select class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-xs">${matOptions(cur)}</select>
+        </div>`;
+      }
+      $("g_layer_list").innerHTML = html;
+    }
+
+    function applyBulkMaterial() {
+      const mat = $("g_bulk_mat").value;
+      $("g_layer_list").querySelectorAll("select").forEach(s => { s.value = mat; });
+    }
+
+    function readCase() {
       return {
-        case_id: document.getElementById("f_case_id").value.trim(),
-        job_name: document.getElementById("f_job_name").value.trim(),
-        include_filename: document.getElementById("f_include_filename").value.trim(),
-        d_in: parseFloat(document.getElementById("f_d_in").value),
-        d_out: parseFloat(document.getElementById("f_d_out").value),
-        r_max: parseFloat(document.getElementById("f_r_max").value),
-        t_film: parseFloat(document.getElementById("f_t_film").value),
-        dh: parseFloat(document.getElementById("f_dh").value),
-        sim_mode: document.getElementById("f_sim_mode").value,
-        e_film: parseFloat(document.getElementById("f_e_film").value),
-        nu_film: parseFloat(document.getElementById("f_nu_film").value),
-        load_pressure: parseFloat(document.getElementById("f_load_pressure").value),
-        e_subs: parseFloat(document.getElementById("f_e_subs").value),
-        nu_subs: parseFloat(document.getElementById("f_nu_subs").value),
-        output_format: document.getElementById("f_output_format").value,
-        active_groove_step: parseInt(document.getElementById("f_active_groove_step").value, 10),
-        loaded_layer: parseInt(document.getElementById("f_loaded_layer").value, 10),
+        case_id: $("g_case_id").value.trim() || "case",
+        d_in: parseFloat($("g_d_in").value),
+        d_out: parseFloat($("g_d_out").value),
+        r_max: parseFloat($("g_r_max").value),
+        dh: parseFloat($("g_dh").value),
+        scheme: $("g_scheme").value,
+        prefix: $("g_prefix").value.trim() || "ring",
+        substrate_material: $("g_substrate").value,
+        layer_materials: Array.from($("g_layer_list").querySelectorAll("select")).map(s => s.value),
       };
     }
 
-    function populateForm(cfg) {
-      if (!cfg) return;
-      ["case_id","job_name","include_filename","d_in","d_out","r_max","t_film","dh","sim_mode","e_film","nu_film","load_pressure","e_subs","nu_subs","output_format","active_groove_step","loaded_layer"].forEach(k => {
-        const el = document.getElementById(`f_${k}`);
-        if (el && cfg[k] !== undefined) el.value = cfg[k];
-      });
+    function fillForm(c) {
+      $("g_case_id").value = c.case_id;
+      $("g_d_in").value = c.d_in;
+      $("g_d_out").value = c.d_out;
+      $("g_dout_auto").checked = Math.abs(c.d_out - (c.d_in + 2)) < 1e-9;
+      $("g_r_max").value = c.r_max ?? 40;
+      $("g_dh").value = c.dh;
+      $("g_scheme").value = c.scheme || "integral";
+      $("g_n_layers").value = c.layer_materials.length;
+      if (hasMat(c.substrate_material)) $("g_substrate").value = c.substrate_material;
+      renderLayers(c.layer_materials);
+      syncDout();
     }
 
-    function applyPreset(name) {
-      if (PRESETS[name]) populateForm(PRESETS[name]);
+    function unknownMaterials(c) {
+      const used = new Set([...c.layer_materials, c.substrate_material]);
+      return [...used].filter(m => !hasMat(m));
     }
 
     async function generateSingle() {
-      const statusEl = document.getElementById("single-status");
-      const dlEl = document.getElementById("download-links");
-      statusEl.innerHTML = `<span class="text-cyan-400">Đang sinh lưới 3D C3D8R (96,396 nodes, 88,550 elements) và kiểm định Jacobian...</span>`;
-      const cfg = readFormConfig();
-      const resp = await fetch("/api/generate", {
-        method: "POST",
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify(cfg),
-      });
-      const data = await resp.json();
-      if (!resp.ok) {
-        statusEl.innerHTML = `<div class="p-3 rounded bg-red-950/60 border border-red-700 text-red-300">Lỗi: ${data.error}</div>`;
-        return;
-      }
-      const v = data.validation;
-      const cmp = data.reference_comparison;
-      let cmpBadge = "";
-      if (cmp && cmp.inut_exact_match && cmp.inp_exact_match) {
-        cmpBadge = `<div class="mt-2 p-2.5 rounded bg-emerald-950/80 border border-emerald-500/50 text-emerald-300 font-semibold">
-          ✓ KHỚP TUYỆT ĐỐI 100% VỚI data_test.inut (${cmp.inut_line_count.toLocaleString()} dòng) & ring01_test.inp (${cmp.inp_line_count} dòng)!
-        </div>`;
-      }
-      statusEl.innerHTML = `
-        <div class="p-3 rounded-lg bg-slate-950 border border-slate-800 space-y-1 text-xs">
-          <div><strong class="text-emerald-400">Trạng thái:</strong> HỢP LỆ (Pre-Solver Jacobian & Syntax Check PASSED)</div>
-          <div><strong>Tổng số Node:</strong> ${v.node_count.toLocaleString()} | <strong>Tổng số phần tử C3D8R:</strong> ${v.element_count.toLocaleString()} | <strong>Min Jacobian:</strong> ${v.min_jacobian.toExponential(4)} (&gt; 0)</div>
-          ${v.warnings && v.warnings.length ? `<div class="text-amber-400">Cảnh báo: ${v.warnings.join("; ")}</div>` : ""}
-          ${cmpBadge}
-        </div>
-      `;
-      dlEl.classList.remove("hidden");
-      dlEl.innerHTML = `
-        <a href="/api/download-file?name=${encodeURIComponent(data.inp_file)}" class="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">Tải ${data.inp_file}</a>
-        ${data.inut_file ? `<a href="/api/download-file?name=${encodeURIComponent(data.inut_file)}" class="px-3 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold">Tải ${data.inut_file}</a>` : ""}
-        <a href="/api/download-zip" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs">Tải toàn bộ .ZIP</a>
-      `;
-      document.getElementById("inp-preview").textContent = data.inp_preview;
+      const st = $("g_status");
+      st.innerHTML = '<span class="text-cyan-300">Generating mesh and input files...</span>';
+      $("g_zip_btn").classList.add("hidden");
+      const {ok, data} = await api("POST", "/api/v2/generate", readCase());
+      if (!ok) { st.innerHTML = `<span class="text-red-400">Error: ${esc(data.error)}</span>`; return; }
+      const warn = (data.warnings || []).map(w => `<div class="text-amber-400 text-xs">Warning: ${esc(w)}</div>`).join("");
+      st.innerHTML = `<div class="text-emerald-400 font-medium">Generated ${data.inp_count} .inp files + ${esc(data.inut_file)} (${data.n_layers} layers, t_film = ${data.t_film} &micro;m, ${esc(data.scheme)}).</div>
+        <div class="text-xs text-slate-400 mt-1">Folder: <code>${esc(data.output_dir)}</code></div>${warn}`;
+      $("g_file_list").innerHTML = data.files.map(f => `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">${esc(f)}</span>`).join("");
+      $("g_files").classList.remove("hidden");
+      $("g_zip_btn").href = data.download_zip_url;
+      $("g_zip_btn").classList.remove("hidden");
+      $("g_preview").textContent = data.preview || "";
     }
 
     function addCurrentToBatch() {
-      BATCH_ROWS.push(readFormConfig());
+      BATCH_CASES.push(readCase());
+      renderBatch();
       switchTab("batch");
     }
 
+    // ---------- vision ----------
     function updateVisionModelDefault() {
-      const p = document.getElementById("v_provider").value;
-      document.getElementById("v_model").value = p === "gemini" ? "gemini-2.5-flash" : "gpt-4o-mini";
+      $("v_model").value = $("v_provider").value === "gemini" ? "gemini-2.5-flash" : "gpt-4o-mini";
     }
 
-    function handleImageFile(input) {
-      const file = input.files && input.files[0];
+    function setImage(file) {
       if (!file) return;
-      loadImageBlob(file);
-    }
-
-    function loadImageBlob(blob) {
-      CURRENT_IMAGE_MIME = blob.type || "image/png";
       const reader = new FileReader();
       reader.onload = e => {
-        CURRENT_IMAGE_BASE64 = e.target.result;
-        document.getElementById("v_preview_img").src = CURRENT_IMAGE_BASE64;
-        document.getElementById("v_preview_box").classList.remove("hidden");
+        const dataUrl = e.target.result;
+        IMAGE_MIME = file.type || "image/png";
+        IMAGE_B64 = dataUrl.split(",")[1] || "";
+        $("v_preview_img").src = dataUrl;
+        $("v_preview_box").classList.remove("hidden");
       };
-      reader.readAsDataURL(blob);
+      reader.readAsDataURL(file);
     }
-
-    window.addEventListener("paste", e => {
-      const items = (e.clipboardData || {}).items || [];
-      for (const item of items) {
-        if (item.type && item.type.startsWith("image/")) {
-          loadImageBlob(item.getAsFile());
-          switchTab("vision");
-        }
-      }
+    function handleImageFile(input) { setImage(input.files[0]); }
+    document.addEventListener("paste", e => {
+      const item = Array.from(e.clipboardData?.items || []).find(i => i.type.startsWith("image/"));
+      if (item) setImage(item.getAsFile());
     });
 
     async function runVisionExtract() {
-      const statusEl = document.getElementById("vision-status");
-      const apiKey = document.getElementById("v_api_key").value.trim();
-      if (!apiKey) {
-        statusEl.innerHTML = `<span class="text-red-400">Vui lòng nhập API Key trước khi gọi đọc ảnh.</span>`;
-        return;
-      }
-      if (!CURRENT_IMAGE_BASE64) {
-        statusEl.innerHTML = `<span class="text-red-400">Vui lòng chọn hoặc dán (Ctrl+V) một ảnh trước.</span>`;
-        return;
-      }
-      sessionStorage.setItem("abaqus_vision_api_key", apiKey);
-      statusEl.innerHTML = `<span class="text-cyan-400">Đang gửi ảnh tới Vision API để bóc tách thông số...</span>`;
-      const resp = await fetch("/api/vision-extract", {
-        method: "POST",
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({
-          provider: document.getElementById("v_provider").value,
-          model: document.getElementById("v_model").value,
-          api_key: apiKey,
-          image_base64: CURRENT_IMAGE_BASE64,
-          mime_type: CURRENT_IMAGE_MIME,
-          custom_prompt: document.getElementById("v_prompt").value,
-        }),
+      const st = $("vision_status");
+      const key = $("v_api_key").value.trim();
+      if (!key) { st.innerHTML = '<span class="text-red-400">API key is required.</span>'; return; }
+      if (!IMAGE_B64) { st.innerHTML = '<span class="text-red-400">Choose or paste an image first.</span>'; return; }
+      sessionStorage.setItem("abaqus_vision_api_key", key);
+      st.innerHTML = '<span class="text-cyan-300">Calling the AI model...</span>';
+      const {ok, data} = await api("POST", "/api/v2/vision-extract", {
+        provider: $("v_provider").value, api_key: key, model: $("v_model").value,
+        image_base64: IMAGE_B64, mime_type: IMAGE_MIME, custom_prompt: $("v_prompt").value,
       });
-      const data = await resp.json();
-      if (!resp.ok) {
-        statusEl.innerHTML = `<span class="text-red-400">Lỗi Vision API: ${data.error}</span>`;
-        return;
-      }
-      EXTRACTED_VISION_CONFIGS = data.configs || [];
-      statusEl.innerHTML = `<span class="text-emerald-400">Đã trích xuất ${EXTRACTED_VISION_CONFIGS.length} bộ thông số! (${data.notes || ""})</span>`;
-      document.getElementById("vision-json").textContent = JSON.stringify(data, null, 2);
+      if (!ok) { st.innerHTML = `<span class="text-red-400">Error: ${esc(data.error)}</span>`; return; }
+      VISION_CASES = data.cases || [];
+      $("vision_json").textContent = JSON.stringify(data, null, 2);
+      const unknown = [...new Set(VISION_CASES.flatMap(unknownMaterials))];
+      st.innerHTML = `<div class="text-emerald-400">Extracted ${VISION_CASES.length} case(s). ${esc(data.notes || "")}</div>` +
+        (unknown.length ? `<div class="text-amber-400 text-xs mt-1">Not in the material library: ${unknown.map(esc).join(", ")} &mdash; add them in tab 1 before generating.</div>` : "");
     }
 
-    function applyVisionToForm() {
-      if (!EXTRACTED_VISION_CONFIGS.length) return;
-      populateForm(EXTRACTED_VISION_CONFIGS[0]);
-      switchTab("single");
+    function loadVisionFirstIntoForm() {
+      if (!VISION_CASES.length) { $("vision_status").innerHTML = '<span class="text-red-400">No extracted cases yet.</span>'; return; }
+      fillForm(VISION_CASES[0]);
+      switchTab("generate");
     }
 
-    function appendVisionToBatch() {
-      if (!EXTRACTED_VISION_CONFIGS.length) return;
-      BATCH_ROWS.push(...EXTRACTED_VISION_CONFIGS);
+    function addVisionToBatch() {
+      if (!VISION_CASES.length) { $("vision_status").innerHTML = '<span class="text-red-400">No extracted cases yet.</span>'; return; }
+      BATCH_CASES.push(...VISION_CASES);
+      renderBatch();
       switchTab("batch");
     }
 
-    function renderBatchTable() {
-      const tbody = document.getElementById("batch-tbody");
-      tbody.innerHTML = BATCH_ROWS.map((r, i) => `
-        <tr>
-          <td class="py-1.5 px-2 font-mono text-cyan-300">${r.case_id}</td>
-          <td class="py-1.5 px-2">${r.job_name || "data"}</td>
-          <td class="py-1.5 px-2">${r.d_in}</td>
-          <td class="py-1.5 px-2">${r.d_out}</td>
-          <td class="py-1.5 px-2">${r.t_film}</td>
-          <td class="py-1.5 px-2">${r.e_film}</td>
-          <td class="py-1.5 px-2">${r.nu_film}</td>
-          <td class="py-1.5 px-2">${r.active_groove_step || 1}</td>
-          <td class="py-1.5 px-2">${r.loaded_layer || 1}</td>
-          <td class="py-1.5 px-2"><button onclick="removeBatchRow(${i})" class="text-red-400 hover:underline">Xóa</button></td>
-        </tr>
-      `).join("");
+    // ---------- batch ----------
+    function stackSummary(layers) {
+      const runs = [];
+      layers.forEach(m => {
+        if (runs.length && runs[runs.length - 1][0] === m) runs[runs.length - 1][1]++;
+        else runs.push([m, 1]);
+      });
+      return runs.map(([m, n]) => `${esc(m)}&times;${n}`).join(" &rarr; ");
     }
 
-    function removeBatchRow(idx) {
-      BATCH_ROWS.splice(idx, 1);
-      renderBatchTable();
+    function renderBatch() {
+      $("batch_tbody").innerHTML = BATCH_CASES.map((c, i) => {
+        const dout = (c.d_out === undefined || c.d_out === null || Number.isNaN(c.d_out)) ? (c.d_in + 2) : c.d_out;
+        const miss = unknownMaterials(c);
+        return `<tr>
+          <td class="py-1.5 px-2 font-mono text-cyan-300">${esc(c.case_id)}</td>
+          <td class="py-1.5 px-2">${c.d_in}</td>
+          <td class="py-1.5 px-2">${dout}</td>
+          <td class="py-1.5 px-2">${c.layer_materials.length}</td>
+          <td class="py-1.5 px-2">${c.dh}</td>
+          <td class="py-1.5 px-2">${stackSummary(c.layer_materials)}${miss.length ? ` <span class="text-amber-400">(unknown: ${miss.map(esc).join(", ")})</span>` : ""}</td>
+          <td class="py-1.5 px-2">${esc(c.substrate_material)}</td>
+          <td class="py-1.5 px-2">${esc(c.scheme || "integral")}</td>
+          <td class="py-1.5 px-2 whitespace-nowrap">
+            <button onclick="editBatchRow(${i})" class="text-cyan-400 hover:underline mr-2">Edit</button>
+            <button onclick="removeBatchRow(${i})" class="text-red-400 hover:underline">Delete</button>
+          </td></tr>`;
+      }).join("") || '<tr><td colspan="9" class="py-3 px-2 text-slate-500">No cases yet. Add one from tab 1 or tab 2.</td></tr>';
+    }
+
+    function editBatchRow(i) {
+      fillForm(BATCH_CASES[i]);
+      BATCH_CASES.splice(i, 1);
+      renderBatch();
+      switchTab("generate");
+    }
+    function removeBatchRow(i) { BATCH_CASES.splice(i, 1); renderBatch(); }
+
+    async function resetBatchDefaults() {
+      const {ok, data} = await api("GET", "/api/v2/defaults");
+      if (ok) { BATCH_CASES = data.cases; renderBatch(); }
     }
 
     async function runBatchNow() {
-      const logEl = document.getElementById("batch-log");
-      logEl.textContent = "Đang chạy Batch sinh toàn bộ file .inp & .inut...";
-      const resp = await fetch("/api/batch", {
-        method: "POST",
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({configs: BATCH_ROWS}),
-      });
-      const data = await resp.json();
-      if (!resp.ok) {
-        logEl.textContent = "Lỗi: " + data.error;
-        return;
+      const log = $("batch_log");
+      $("b_zip_btn").classList.add("hidden");
+      log.textContent = "Generating all cases...";
+      const {ok, data} = await api("POST", "/api/v2/batch", {cases: BATCH_CASES});
+      if (!ok) { log.textContent = "Error: " + data.error; return; }
+      log.textContent = data.log_text;
+      if (data.succeeded > 0) {
+        $("b_zip_btn").href = data.download_zip_url;
+        $("b_zip_btn").classList.remove("hidden");
       }
-      logEl.textContent = data.log_text;
     }
 
     async function initApp() {
       const savedKey = sessionStorage.getItem("abaqus_vision_api_key");
-      if (savedKey) document.getElementById("v_api_key").value = savedKey;
-      const resp = await fetch("/api/presets");
-      const data = await resp.json();
-      PRESETS = data.presets || {};
-      BATCH_ROWS = data.default_batch || [];
-      renderBatchTable();
+      if (savedKey) $("v_api_key").value = savedKey;
+      syncDout();
+      await loadMaterials();
+      await resetBatchDefaults();
     }
     initApp();
   </script>

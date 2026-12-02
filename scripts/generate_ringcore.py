@@ -9,7 +9,6 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from abaqus_tool.batch import run_batch_csv, write_default_cs8_csv
 from abaqus_tool.inp_writer import write_inp, write_inut
 from abaqus_tool.mesher import generate_mesh
 from abaqus_tool.models import RingCoreConfig
@@ -24,7 +23,6 @@ def main() -> int:
     parser.add_argument("--web", action="store_true", help="Launch Web GUI (with AI Vision Image-to-Parameters)")
     parser.add_argument("--host", default="127.0.0.1", help="Web server host (default: 127.0.0.1)")
     parser.add_argument("--port", type=int, default=8000, help="Web server port (default: 8000)")
-    parser.add_argument("--batch", type=str, help="Path to batch CSV file (e.g. configs/cs8_batch_inputs.csv)")
     parser.add_argument("--out-dir", type=str, default="output", help="Output directory for generated files")
     parser.add_argument("--verify-test", action="store_true", help="Generate and verify 100%% exact match against data_test.inut and ring01_test.inp")
 
@@ -77,15 +75,6 @@ def main() -> int:
             print("Mismatch details:", cmp_res)
             return 1
         return 0
-
-    if args.batch:
-        csv_path = Path(args.batch)
-        if not csv_path.exists():
-            print(f"Creating default batch CSV at {csv_path}...")
-            write_default_cs8_csv(csv_path)
-        summary = run_batch_csv(csv_path, out_dir)
-        print(summary["log_text"])
-        return 0 if summary["failed"] == 0 else 1
 
     # Single model generation
     include_name = "data.inut" if args.case_id == "Din2-Dout4" else f"data_{args.case_id}.inut"
