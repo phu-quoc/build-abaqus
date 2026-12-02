@@ -120,7 +120,7 @@ File `.inut` và `.inp` vừa sinh đã chứa đầy đủ thông tin hình h�
 - **Từ `.inp`:** đọc `*Solid Section` & `*Material` (vật liệu từng lớp), `*Model Change, remove` (các lớp rãnh bị đào), và `*Dsload` (lớp đang đặt tải áp suất).
 
 ### Cách hiển thị trên Web:
-Trình duyệt gọi `GET /api/v2/preview` và vẽ 2 hình SVG ngay trong Tab 1:
-- **Mặt cắt đứng (R–Z):** tô màu từng lớp theo vật liệu, khoét nét đứt đúng các lớp rãnh đã bóc, vẽ mũi tên áp suất tại đúng lớp đặt tải.
-- **Mặt bằng 1/4 đối xứng (X–Y):** hiển thị lõi, vành rãnh và vỏ ngoài kèm hai trục đối xứng `XSYMM`, `YSYMM`.
+Trình duyệt gọi `GET /api/v2/preview` và hỗ trợ 2 chế độ xem ngay trong Tab 1:
+- **3D (Three.js — mặc định):** dựng khối 1/4 hình trụ 3D cho phần đế và từng lớp màng theo vật liệu, khoét rỗng đúng các lớp rãnh đã bóc, vẽ mũi tên áp suất 3D dọc cung rãnh, hỗ trợ xoay/zoom (`OrbitControls`), thanh trượt phóng đại trục `Z-Scale` và bật/tắt `Wireframe`.
+- **2D (SVG):** mặt cắt đứng (R–Z) và mặt bằng 1/4 đối xứng (X–Y).
 - Có ô chọn từng file `.inp` trong series để xem rãnh đào sâu dần và tải di chuyển giữa các lớp.

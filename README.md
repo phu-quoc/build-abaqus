@@ -20,7 +20,7 @@ flowchart LR
 4. Select the **Series scheme**:
    - **Integral** (`ringNN_Ajj.inp`): all combinations of milling steps and load application (`N(N+1)/2` files).
    - **Incremental** (`ringNN.inp`): load always applied at Layer 1 (`N` files).
-5. Click **Generate files** → preview on the right → click **Download .ZIP** (or click **+ Add to Batch** to run together in Tab 3).
+5. Click **Generate files** → inspect the interactive **3D (Three.js)** or **2D (SVG)** model preview on the right (switch between generated `.inp` steps to see groove depth, per-layer materials, and `*Dsload` pressure arrows; drag to rotate, scroll to zoom, adjust **Z-Scale**, or toggle **Wireframe**) → click **Download .ZIP** (or click **+ Add to Batch** to run together in Tab 3).
 
 **Add / Edit Materials (Material library panel on the right):**
 Enter `Name`, `E (GPa)`, and `ν` (0 → <0.5) → click **Save material**. The list automatically sorts A→Z and immediately updates all dropdown selectors.
