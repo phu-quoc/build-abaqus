@@ -2,6 +2,19 @@
 
 The web app consists of **3 tabs** for generating Abaqus input file sets (`.inut`, `.inp`) for multi-layer ring-core models (Mode A).
 
+## Quick Start
+
+Requires **Python 3.9+** (no external packages needed):
+
+```bash
+git clone https://github.com/phu-quoc/build-abaqus.git
+cd build-abaqus
+python3 -m abaqus_tool.web_server
+```
+
+Open **http://127.0.0.1:8000** in your browser (use `--port 8123` to change the port).  
+Run unit tests: `python3 -m unittest discover tests`
+
 ```mermaid
 flowchart LR
     T1["1. Generate<br/>Single Model"] --> ZIP["Download .ZIP"]
