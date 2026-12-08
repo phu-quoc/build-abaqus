@@ -15,6 +15,12 @@ python3 -m abaqus_tool.web_server
 Open **http://127.0.0.1:8000** in your browser (use `--port 8123` to change the port).  
 Run unit tests: `python3 -m unittest discover tests`
 
+### Deploy to Render.com
+
+1. On [Render](https://render.com), click **New + → Blueprint** (uses `render.yaml`) or **Web Service** and connect this GitHub repo.
+2. Start Command: `python3 -m abaqus_tool.web_server --host 0.0.0.0 --port $PORT` (no Build Command needed; Health Check Path: `/healthz`).
+3. Note: Render's free tier uses an ephemeral disk — download your `.ZIP` right after generating.
+
 ```mermaid
 flowchart LR
     T1["1. Generate<br/>Single Model"] --> ZIP["Download .ZIP"]
