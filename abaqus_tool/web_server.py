@@ -10,9 +10,10 @@ API (all JSON unless noted):
   GET  /api/v2/download-zip       zip of a generated folder (?subdir=v2_single|v2_batch)
 """
 
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import io
 import json
+import os
 from pathlib import Path
 from typing import Any, Dict, Tuple
 from urllib.parse import parse_qs, urlparse
@@ -48,6 +49,9 @@ def handle_api_request(
     method: str, path: str, payload: Dict[str, Any]
 ) -> Tuple[int, Dict[str, Any]]:
     try:
+        if method == "GET" and path == "/healthz":
+            return 200, {"status": "ok"}
+
         if method == "GET" and path == "/api/v2/materials":
             return 200, _materials_payload()
 
@@ -182,8 +186,8 @@ class AbaqusToolRequestHandler(BaseHTTPRequestHandler):
 
 
 def run_web_server(host: str = "127.0.0.1", port: int = 8000) -> None:
-    server = HTTPServer((host, port), AbaqusToolRequestHandler)
-    print(f"[Abaqus Multi-layer Generator Web GUI] Running at http://{host}:{port}")
+    server = ThreadingHTTPServer((host, port), AbaqusToolRequestHandler)
+    print(f"[Abaqus Multi-layer Generator Web GUI] Running at http://{host}:{port}", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
@@ -194,8 +198,10 @@ def run_web_server(host: str = "127.0.0.1", port: int = 8000) -> None:
 if __name__ == "__main__":
     import argparse
 
+    default_host = os.environ.get("HOST", "0.0.0.0" if "PORT" in os.environ else "127.0.0.1")
+    default_port = int(os.environ.get("PORT", "8000"))
     parser = argparse.ArgumentParser(description="Run the Abaqus multi-layer Web GUI")
-    parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--host", default=default_host)
+    parser.add_argument("--port", type=int, default=default_port)
     args = parser.parse_args()
     run_web_server(host=args.host, port=args.port)
